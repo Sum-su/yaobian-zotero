@@ -75,6 +75,20 @@ const YB_REASON_UNINSTALL = 6;
 // 禁用时把当时选的深浅也记下来，重新启用时接回；退出/升级不记。
 const YB_REAPPLY_SCHEME_PREF = "extensions.yaobian.reapply-scheme";
 
+// AI 配色（MCP）只监听回环地址；令牌和开关都是插件自己的偏好。
+const YB_MCP_ENABLED_PREF = "extensions.yaobian.mcp.enabled";
+const YB_MCP_TOKEN_PREF = "extensions.yaobian.mcp.token";
+const YB_MCP_PATH = "/yaobian/mcp";
+const YB_MCP_ADDRESS = "http://127.0.0.1:23119" + YB_MCP_PATH;
+const YB_MCP_HOST_RE = /^(127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?$/i;
+const YB_MCP_WALLPAPER_WARNING = "壁纸已开启：实际对比度取决于图片；配色门槛只按不透明纸面计算。";
+
+// 自定义主题库只在 bootstrap 里持有；磁盘是唯一持久来源。首次加载前为 null。
+let ybCustomState = null;
+let ybStoreReady = false;
+let ybMcpEndpoint = null;
+let ybMcpTail = Promise.resolve();
+
 function ybLog(msg) {
 	Zotero.debug("[窑变] " + msg);
 }
@@ -91,6 +105,254 @@ function ybGet(key) {
 
 function ybSet(key, value) {
 	return Zotero.Prefs.set(key, value, true);
+}
+
+/* ------------------------------------------------ AI 配色：本机状态、文件与队列 */
+
+/* 随机数只用于库内标识和本机 MCP 令牌。优先用 Web Crypto；非常老的
+ * Gecko 没有 crypto.getRandomValues 时退到 Zotero 自带的系统随机源。令牌
+ * 只在偏好与设置窗复制按钮之间流转，不写日志、不进工具结果。 */
+function ybRandomBytes(length) {
+	let bytes = new Uint8Array(length);
+	let webCrypto = null;
+	try {
+		webCrypto = typeof crypto !== "undefined" ? crypto : globalThis.crypto;
+	} catch (e) {}
+	if (webCrypto && typeof webCrypto.getRandomValues === "function") {
+		webCrypto.getRandomValues(bytes);
+		return bytes;
+	}
+	let generator = Components.classes["@mozilla.org/security/random-generator;1"]
+		.getService(Components.interfaces.nsIRandomGenerator);
+	let raw = generator.generateRandomBytes(length);
+	for (let i = 0; i < length; i++) {
+		bytes[i] = raw[i] & 255;
+	}
+	return bytes;
+}
+
+function ybHex(bytes) {
+	let out = "";
+	for (let i = 0; i < bytes.length; i++) {
+		out += (bytes[i] & 255).toString(16).padStart(2, "0");
+	}
+	return out;
+}
+
+function ybBase64Url(bytes) {
+	let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+	let out = "";
+	for (let i = 0; i < bytes.length; i += 3) {
+		let a = bytes[i] & 255;
+		let b = i + 1 < bytes.length ? bytes[i + 1] & 255 : 0;
+		let c = i + 2 < bytes.length ? bytes[i + 2] & 255 : 0;
+		let n = (a << 16) | (b << 8) | c;
+		out += alphabet[(n >> 18) & 63] + alphabet[(n >> 12) & 63];
+		if (i + 1 < bytes.length) out += alphabet[(n >> 6) & 63];
+		if (i + 2 < bytes.length) out += alphabet[n & 63];
+	}
+	return out;
+}
+
+function ybCustomStorePath() {
+	let dir = Zotero.DataDirectory && Zotero.DataDirectory.dir;
+	if (typeof dir !== "string" || !dir) {
+		throw new Error("Zotero data directory is unavailable");
+	}
+	let sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";
+	return dir.replace(/[\\/]+$/, "") + sep + "yaobian-themes.json";
+}
+
+function ybIo() {
+	let io = typeof IOUtils !== "undefined" ? IOUtils : globalThis.IOUtils;
+	if (!io) {
+		throw new Error("IOUtils is unavailable");
+	}
+	return io;
+}
+
+function ybIsNotFound(e) {
+	if (!e) return false;
+	return (
+		e.name === "NotFoundError" ||
+		/NS_ERROR_FILE_NOT_FOUND|NS_ERROR_FILE_UNRECOGNIZED_PATH/.test(
+			String(e.message || e)
+		)
+	);
+}
+
+/* 文件是主题库的唯一持久来源。读不到/损坏时绝不用空库覆盖它：
+ * 缺文件 = 正常空库；坏存档先改名保留原字节；改名都失败就只用只读空库。 */
+async function ybLoadCustomStore() {
+	let C = Yaobian.customEngine;
+	ybCustomState = C.emptyStore();
+	ybStoreReady = false;
+	Yaobian.customThemes = ybCustomState.themes;
+	let path = ybCustomStorePath();
+	let io = ybIo();
+	let text;
+	try {
+		text = await io.readUTF8(path);
+	} catch (e) {
+		if (ybIsNotFound(e)) {
+			ybStoreReady = true; // 第一次运行：还没有文件，不主动写。
+			return;
+		}
+		Zotero.logError(e);
+		ybLog("custom theme library could not be read; edits are disabled to protect it");
+		return;
+	}
+	let parsed = C.parseStore(text);
+	if (parsed.ok) {
+		ybCustomState = parsed.state;
+		Yaobian.customThemes = ybCustomState.themes;
+		ybStoreReady = true;
+		return;
+	}
+	Zotero.logError(new Error("[窑变] invalid custom theme library: " + parsed.error.code));
+	let stamp = new Date().toISOString().replace(/[:.]/g, "-");
+	let base = path.replace(/yaobian-themes\.json$/i, "");
+	let backup = base + "yaobian-themes.corrupt-" + stamp + ".json";
+	try {
+		await io.move(path, backup, { noOverwrite: true });
+	} catch (e) {
+		Zotero.logError(e);
+		ybLog("damaged custom theme library could not be preserved; original left untouched, edits disabled");
+		return;
+	}
+	// 损坏原件已经原样移到带时间戳的副本里；之后的新库写回正常文件名，副本不再动。
+	ybStoreReady = true;
+	ybLog("damaged custom theme library preserved as " + backup);
+}
+
+function ybStoreWriteFailure() {
+	return {
+		ok: false,
+		error: {
+			code: "STORE_WRITE_FAILED",
+			message: ybStoreReady
+				? "无法保存自定义主题库，本次更改没有生效；磁盘上的旧文件保留原样。"
+				: "自定义主题库当前受保护（读取或隔离损坏文件失败），本次更改没有生效。",
+		},
+	};
+}
+
+/* 先写同目录临时文件，再由 IOUtils 原子换名。只有这一步成功才替换内存；
+ * 失败时调用者拿到的仍是旧 ybCustomState，界面因此不会被半边新状态染色。 */
+async function ybPersistCustomState(next) {
+	let C = Yaobian.customEngine;
+	if (!C || !ybStoreReady || !ybCustomState) {
+		return ybStoreWriteFailure();
+	}
+	let io;
+	let path;
+	try {
+		io = ybIo();
+		path = ybCustomStorePath();
+	} catch (e) {
+		Zotero.logError(e);
+		return ybStoreWriteFailure();
+	}
+	let tmp = path + "." + ybHex(ybRandomBytes(8)) + ".tmp";
+	try {
+		await io.writeUTF8(path, C.serializeStore(next), { tmpPath: tmp, flush: true });
+	} catch (e) {
+		Zotero.logError(e);
+		try {
+			await io.remove(tmp, { ignoreAbsent: true });
+		} catch (ignored) {}
+		return ybStoreWriteFailure();
+	}
+	ybCustomState = next;
+	Yaobian.customThemes = ybCustomState.themes;
+	return { ok: true };
+}
+
+function ybReservedNames() {
+	let names = [];
+	for (let family of Yaobian.themes) {
+		names.push(family.name);
+		if (family.nameEn) names.push(family.nameEn);
+	}
+	return names;
+}
+
+function ybNewCustomId(C) {
+	for (let attempt = 0; attempt < 32; attempt++) {
+		let id = "custom-" + ybHex(ybRandomBytes(6));
+		if (!C.findTheme(ybCustomState, id)) return id;
+	}
+	throw new Error("could not allocate a unique custom theme id");
+}
+
+function ybSerial(task) {
+	let run = ybMcpTail.then(task, task);
+	ybMcpTail = run.then(
+		() => undefined,
+		() => undefined
+	);
+	return run;
+}
+
+/* 所有 MCP 调用（包括只读）共用一条队列；界面的删除和应用也走这里，
+ * 避免 AI 写入与手动切换在 await 之间互相踩内存状态。 */
+function ybCallMcpTool(name, args) {
+	return ybSerial(async () => {
+		try {
+			return await ybDispatchTool(name, args);
+		} catch (e) {
+			Zotero.logError(e);
+			throw e;
+		}
+	});
+}
+
+/* 内置只读；自定义来自独立的本地库。Yaobian.themes 始终只装 37 个内置，
+ * 旧的生命周期测试与交还逻辑不需要知道自定义库存在。 */
+function ybAllFamilyEntries() {
+	let entries = Yaobian.themes.map((f) => ({
+		id: f.id,
+		name: f.name,
+		nameEn: f.nameEn || "",
+		source: "builtin",
+	}));
+	for (let t of Yaobian.customThemes || []) {
+		entries.push({
+			id: t.id,
+			name: t.name,
+			nameEn: "",
+			source: "custom",
+			revision: t.revision,
+		});
+	}
+	return entries;
+}
+
+function ybFamilyLabel(entry) {
+	let label = entry.nameEn ? entry.name + "  " + entry.nameEn : entry.name;
+	return entry.source === "custom" ? label + "（自定义）" : label;
+}
+
+function ybFamilyById(familyId) {
+	let builtin = Yaobian.themes.find((f) => f.id === familyId);
+	if (builtin) return builtin;
+	let C = Yaobian.customEngine;
+	if (!C || !ybCustomState) return null;
+	let theme = C.findTheme(ybCustomState, familyId);
+	return theme ? C.toFamily(theme) : null;
+}
+
+function ybRefreshFamilyViews() {
+	for (let win of Zotero.getMainWindows()) {
+		if (!win.ZoteroPane) continue;
+		try {
+			rebuildFamilyMenu(win);
+		} catch (e) {
+			Zotero.logError(e);
+		}
+	}
+	// syncMenu 会勾上当前项并通知设置窗（含下拉与自定义主题列表）。
+	syncMenu();
 }
 
 /* v0.1/0.2 read and wrote the family pref through Zotero.Prefs *without*
@@ -294,7 +556,7 @@ function uninstall({ id, version, rootURI } = {}, reason) {
 }
 
 async function startup({ id, version, rootURI }) {
-	Yaobian = { id, version, rootURI, themes: [] };
+	Yaobian = { id, version, rootURI, themes: [], customEngine: null, customThemes: [], mcpEngine: null };
 
 	// themes.js is generated by gen_themes.py; load it into our own scope so
 	// YAOBIAN_THEMES lands on Yaobian rather than on the global window.
@@ -305,7 +567,31 @@ async function startup({ id, version, rootURI }) {
 	} catch (e) {
 		Zotero.logError(e);
 	}
-	ybLog("started, " + Yaobian.themes.length + " families loaded");
+	// 自定义配色引擎与 MCP JSON-RPC 层都是独立的纯模块，同样载入本 scope；它们
+	// 不引用 Zotero 全局，文件、网络和渲染仍只由这份 bootstrap.js 负责。
+	try {
+		Services.scriptloader.loadSubScript(rootURI + "custom-themes.js", scope);
+		Yaobian.customEngine = scope.YAOBIAN_CUSTOM || null;
+	} catch (e) {
+		Zotero.logError(e);
+	}
+	try {
+		Services.scriptloader.loadSubScript(rootURI + "mcp.js", scope);
+		Yaobian.mcpEngine = scope.YAOBIAN_MCP || null;
+	} catch (e) {
+		Zotero.logError(e);
+	}
+	if (Yaobian.customEngine) {
+		try {
+			await ybLoadCustomStore();
+		} catch (e) {
+			Zotero.logError(e);
+			ybCustomState = null;
+			ybStoreReady = false;
+			ybLog("custom theme library could not be initialized; edits are disabled");
+		}
+	}
+	ybLog("started, " + Yaobian.themes.length + " built-in families loaded");
 	migratePhantomFamilyPref();
 	// 从 0.4.1 升上来的人，pref 里还留着我们的值：先认领成"原本没有"，
 	// 这样禁用/卸载时才还得回去。
@@ -316,6 +602,17 @@ async function startup({ id, version, rootURI }) {
 			continue;
 		}
 		addToWindow(win);
+	}
+	// MCP 开关默认关闭；只在这个会话里注册端点。令牌若被手动删掉，开启时补发新的。
+	if (ybGet(YB_MCP_ENABLED_PREF) && Yaobian.mcpEngine && Yaobian.customEngine) {
+		try {
+			ybEnsureMcpToken();
+			if (!ybRegisterMcpEndpoint()) ybLog("MCP is enabled in prefs but the endpoint could not be registered");
+			else ybLog("local MCP endpoint listening at " + YB_MCP_ADDRESS);
+		} catch (e) {
+			Zotero.logError(e);
+			ybUnregisterMcpEndpoint();
+		}
 	}
 	// 设置 opens later than we do and is not a main window, so nothing else
 	// would ever style it.
@@ -337,7 +634,7 @@ async function startup({ id, version, rootURI }) {
 		ybSet(YB_REAPPLY_PREF, false);
 		let familyId = ybGet(YB_FAMILY_PREF);
 		if (familyId) {
-			await applyFamily(familyId);
+			await applyFamily(familyId, { recordHistory: false });
 		}
 		// applyFamily 只管家族；深/浅是另一条偏好，要单独接回。
 		let scheme = ybGet(YB_REAPPLY_SCHEME_PREF);
@@ -349,6 +646,9 @@ async function startup({ id, version, rootURI }) {
 }
 
 function shutdown({ id, version, rootURI } = {}, reason) {
+	// 端点、令牌、界面接管都随这份 bootstrap 实例存活；先撤 MCP，再还颜色。
+	// 卸载（6）的 uninstall 会清 extensions.yaobian.*（含令牌）；自定义主题文件不动。
+	ybUnregisterMcpEndpoint();
 	Services.obs.removeObserver(onChromeDocumentCreated, "chrome-document-global-created");
 	// chromeWindows() 而不是 getMainWindows()：设置窗口里也有我们贴的样式表，
 	// 只清主窗口会让它在禁用之后继续是窑变的颜色。
@@ -405,16 +705,8 @@ function addToWindow(win) {
 	let popup = doc.createXULElement("menupopup");
 	popup.id = YB_MENU_ID + "-popup";
 
-	for (let family of Yaobian.themes) {
-		let item = doc.createXULElement("menuitem");
-		item.setAttribute("type", "radio");
-		item.setAttribute("data-yaobian-family", family.id);
-		item.setAttribute(
-			"label",
-			family.nameEn ? family.name + "  " + family.nameEn : family.name
-		);
-		item.addEventListener("command", () => applyFamily(family.id));
-		popup.appendChild(item);
+	for (let entry of ybAllFamilyEntries()) {
+		popup.appendChild(ybCreateFamilyMenuItem(doc, entry));
 	}
 
 	popup.appendChild(doc.createXULElement("menuseparator"));
@@ -487,6 +779,35 @@ function addToWindow(win) {
 	toolsPopup.appendChild(menu);
 	syncMenu(win);
 	applyChrome(win);
+}
+
+/* 家族项是弹出菜单里唯一带 data-yaobian-family 的直接子项，顺序固定在内置
+ * 之后的自定义段。重建只动这一段，深浅/壁纸子菜单与“恢复原始配色”原封不动。 */
+function ybCreateFamilyMenuItem(doc, entry) {
+	let item = doc.createXULElement("menuitem");
+	item.setAttribute("type", "radio");
+	item.setAttribute("data-yaobian-family", entry.id);
+	item.setAttribute("label", ybFamilyLabel(entry));
+	item.addEventListener("command", () => ybRequestApply(entry.id));
+	return item;
+}
+
+function rebuildFamilyMenu(win) {
+	let doc = win.document;
+	let popup = doc.getElementById(YB_MENU_ID + "-popup");
+	if (!popup) return;
+	let old = Array.from(popup.children || []).filter(
+		(node) => node.hasAttribute && node.hasAttribute("data-yaobian-family")
+	);
+	let anchor = old.length ? old[old.length - 1].nextSibling : popup.firstChild;
+	for (let node of old) node.remove();
+	for (let entry of ybAllFamilyEntries()) {
+		popup.insertBefore(ybCreateFamilyMenuItem(doc, entry), anchor);
+	}
+}
+
+function ybRequestApply(familyId) {
+	return ybSerial(() => applyFamily(familyId));
 }
 
 function removeFromWindow(win) {
@@ -1001,17 +1322,28 @@ function onChromeDocumentCreated(win) {
 }
 
 function currentFamily() {
-	let id = ybGet(YB_FAMILY_PREF);
-	return Yaobian.themes.find((f) => f.id === id) || null;
+	// 内置在前，自定义追加；设置面板、工具菜单和 MCP 看到的是同一个来源。
+	return ybFamilyById(ybGet(YB_FAMILY_PREF));
 }
 
 /* --------------------------------------------------------------- apply  */
 
-async function applyFamily(familyId) {
-	let family = Yaobian.themes.find((f) => f.id === familyId);
+/* options.recordHistory=false 用于三类“不是用户新应用”的刷新：MCP 已经先记了
+ * 应用历史；更新/回退正在用的自定义主题只换色、不该多出一条历史；启动时接回
+ * 禁用前的家族也不是一次新选择。手动菜单、设置下拉走 ybRequestApply，会记录。 */
+async function applyFamily(familyId, options = {}) {
+	let family = ybFamilyById(familyId);
 	if (!family) {
 		ybLog("unknown family " + familyId);
-		return;
+		return false;
+	}
+	let recordHistory = !options || options.recordHistory !== false;
+	let previous = null;
+	if (recordHistory && Yaobian.customEngine && ybCustomState) {
+		previous = {
+			familyId: String(ybGet(YB_FAMILY_PREF) || ""),
+			scheme: ybSchemePreference(),
+		};
 	}
 
 	let light = {
@@ -1044,8 +1376,22 @@ async function applyFamily(familyId) {
 
 	pushToOpenReaders(next, true);
 	refreshChrome();
-	syncMenu();
+	// Also redraw labels: editing or restoring the active custom theme can rename it.
+	ybRefreshFamilyViews();
+	if (previous) {
+		try {
+			let C = Yaobian.customEngine;
+			let following = C.pushApplication(ybCustomState, previous);
+			let saved = await ybPersistCustomState(following);
+			if (!saved.ok) {
+				ybLog("applied the theme but could not record application history (" + saved.error.code + ")");
+			}
+		} catch (e) {
+			Zotero.logError(e);
+		}
+	}
 	ybLog("applied " + family.name + " (" + familyId + ")");
+	return true;
 }
 
 function applyScheme(value) {
@@ -1056,6 +1402,614 @@ function applyScheme(value) {
 	ybSet(YB_SCHEME_PREF, value);
 	syncMenu();
 	ybLog("scheme -> " + value + " (2 auto / 1 light / 0 dark)");
+}
+
+/* ---------------------------------------------------- AI 配色：工具实现 */
+
+function ybFail(code, message, details) {
+	let error = { code, message };
+	if (details !== undefined) error.details = details;
+	return { ok: false, error };
+}
+
+function ybArgsOnly(args, allowed) {
+	if (!args || typeof args !== "object" || Array.isArray(args)) return "参数必须是对象";
+	for (let key of Object.keys(args)) {
+		if (!allowed.includes(key)) return "未知参数：" + key;
+	}
+	return null;
+}
+
+// Zotero 的 browser.theme.toolbar-theme：0 深色 / 1 浅色 / 2 跟随系统。
+function ybSchemePreference() {
+	let n = Number(ybGet(YB_SCHEME_PREF));
+	return n === 0 || n === 1 ? n : 2;
+}
+
+function ybSchemeName(value) {
+	return value === 0 ? "dark" : value === 1 ? "light" : "auto";
+}
+
+function ybSchemeValue(name) {
+	return name === "dark" ? 0 : name === "light" ? 1 : 2;
+}
+
+function ybResolvedScheme(preference) {
+	if (preference === 0) return "dark";
+	if (preference === 1) return "light";
+	try {
+		for (let win of Zotero.getMainWindows()) {
+			if (win && typeof win.matchMedia === "function") {
+				return win.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+			}
+		}
+	} catch (e) {}
+	return "light";
+}
+
+function ybWallpaperInfo() {
+	let enabled = !!ybGet(YB_WP_ON);
+	let info = { enabled };
+	if (enabled) info.warning = YB_MCP_WALLPAPER_WARNING;
+	return info;
+}
+
+function ybClone(value) {
+	return JSON.parse(JSON.stringify(value));
+}
+
+/* 原始角色是作者/内置写下的字段（派生项可以缺省）；effective 是实际交给渲染
+ * 器的 16 项；contrast 对两者按有效色计算。内置的对比度只供参考，门禁只拦
+ * 自定义主题的保存/应用。 */
+function ybThemeDetail(id) {
+	let C = Yaobian.customEngine;
+	let builtin = Yaobian.themes.find((f) => f.id === id);
+	let theme = null;
+	let source = builtin ? "builtin" : "custom";
+	if (builtin) theme = builtin;
+	else if (ybCustomState) theme = C.findTheme(ybCustomState, id);
+	if (!theme) return null;
+	let raw = { light: ybClone(theme.light), dark: ybClone(theme.dark) };
+	let effective = { light: C.effectiveRole(raw.light), dark: C.effectiveRole(raw.dark) };
+	let contrast = C.contrastReport(raw);
+	if (source === "builtin") {
+		return { id: theme.id, name: theme.name, source, readOnly: true, raw, effective, contrast };
+	}
+	let detail = {
+		id: theme.id,
+		name: theme.name,
+		source,
+		revision: theme.revision,
+		createdAt: theme.createdAt,
+		updatedAt: theme.updatedAt,
+		current: (ybGet(YB_FAMILY_PREF) || "") === theme.id,
+		raw,
+		effective,
+		contrast,
+		history: ybClone(theme.history || []),
+	};
+	return detail;
+}
+
+function ybCurrentThemeData() {
+	let id = String(ybGet(YB_FAMILY_PREF) || "");
+	let family = id ? ybFamilyById(id) : null;
+	let wallpaper = ybWallpaperInfo();
+	if (!family) return { active: null, wallpaper };
+	let detail = ybThemeDetail(id);
+	let preference = ybSchemePreference();
+	let active = {
+		id: family.id,
+		name: family.name,
+		source: detail.source,
+		scheme: { preference: ybSchemeName(preference), resolved: ybResolvedScheme(preference) },
+	};
+	if (detail.source === "custom") active.revision = detail.revision;
+	return { active, raw: detail.raw, effective: detail.effective, contrast: detail.contrast, wallpaper };
+}
+
+async function ybRollbackState(old) {
+	try {
+		let rolled = await ybPersistCustomState(old);
+		if (!rolled.ok) {
+			Zotero.logError(new Error("[窑变] could not restore previous in-memory theme state"));
+			return false;
+		}
+		return true;
+	} catch (e) {
+		Zotero.logError(e);
+		return false;
+	}
+}
+
+async function ybDispatchTool(name, args) {
+	let C = Yaobian.customEngine;
+	if (!C) throw new Error("custom theme engine is unavailable");
+	if (!args || typeof args !== "object" || Array.isArray(args)) {
+		return ybFail("INVALID_ARGUMENTS", "参数必须是对象");
+	}
+
+	if (name === "get_current_theme") {
+		let bad = ybArgsOnly(args, []);
+		if (bad) return ybFail("INVALID_ARGUMENTS", bad);
+		return { ok: true, data: ybCurrentThemeData() };
+	}
+
+	if (name === "list_themes") {
+		let bad = ybArgsOnly(args, ["kind"]);
+		if (bad) return ybFail("INVALID_ARGUMENTS", bad);
+		let kind = args.kind === undefined ? "all" : args.kind;
+		if (kind !== "all" && kind !== "builtin" && kind !== "custom") {
+			return ybFail("INVALID_ARGUMENTS", "kind 只能是 all、builtin 或 custom");
+		}
+		let themes = [];
+		if (kind !== "custom") {
+			for (let f of Yaobian.themes) {
+				themes.push({ id: f.id, name: f.name, source: "builtin", readOnly: true });
+			}
+		}
+		if (kind !== "builtin") {
+			for (let t of ybCustomState.themes) themes.push(C.summarizeTheme(t));
+		}
+		return {
+			ok: true,
+			data: {
+				current: ybGet(YB_FAMILY_PREF) || null,
+				kind,
+				themes,
+				limits: { themes: C.LIMITS.themes, history: C.LIMITS.history, applications: C.LIMITS.applications },
+				store: { ready: ybStoreReady, customCount: ybCustomState.themes.length },
+			},
+		};
+	}
+
+	if (name === "get_theme") {
+		let bad = ybArgsOnly(args, ["id"]);
+		if (bad) return ybFail("INVALID_ARGUMENTS", bad);
+		if (typeof args.id !== "string" || !args.id || args.id.length > 80) {
+			return ybFail("INVALID_ARGUMENTS", "id 必须是 1–80 个字符的主题标识");
+		}
+		let detail = ybThemeDetail(args.id);
+		if (!detail) return ybFail("THEME_NOT_FOUND", "找不到主题：" + args.id);
+		return { ok: true, data: detail };
+	}
+
+	if (name === "check_contrast") {
+		// checkContrast 对结构/颜色错误不抛异常，而是返回 valid:false + errors；纯检查不写盘。
+		return { ok: true, data: C.checkContrast(args) };
+	}
+
+	if (name === "create_custom_theme") {
+		let id = ybNewCustomId(C);
+		let result = C.createTheme(ybCustomState, args, {
+			id,
+			now: Date.now(),
+			reservedNames: ybReservedNames(),
+		});
+		if (!result.ok) return result;
+		let saved = await ybPersistCustomState(result.state);
+		if (!saved.ok) return saved;
+		ybRefreshFamilyViews();
+		return {
+			ok: true,
+			data: {
+				theme: C.summarizeTheme(result.theme),
+				applied: false,
+				report: result.report,
+				message: "已保存为未应用的新主题；先用 apply_theme 应用，或在窑变菜单里选择它。",
+			},
+		};
+	}
+
+	if (name === "update_custom_theme") {
+		let result = C.updateTheme(ybCustomState, args, {
+			now: Date.now(),
+			reservedNames: ybReservedNames(),
+		});
+		if (!result.ok) return result;
+		let old = ybCustomState;
+		let saved = await ybPersistCustomState(result.state);
+		if (!saved.ok) return saved;
+		let active = (ybGet(YB_FAMILY_PREF) || "") === result.theme.id;
+		if (active) {
+			try {
+				let applied = await applyFamily(result.theme.id, { recordHistory: false });
+				if (!applied) throw new Error("active custom theme could not be resolved");
+			} catch (e) {
+				Zotero.logError(e);
+				await ybRollbackState(old);
+				return ybFail("THEME_NOT_AVAILABLE", "主题已保存但界面刷新失败；已尝试保留保存前的版本。");
+			}
+		} else {
+			ybRefreshFamilyViews();
+		}
+		return {
+			ok: true,
+			data: {
+				theme: C.summarizeTheme(result.theme),
+				refreshed: active,
+				report: result.report,
+				message: active ? "正在使用的主题已整体刷新，修订已递增。" : "已保存并更新主题列表；它当前没有被应用。",
+			},
+		};
+	}
+
+	if (name === "restore_theme_revision") {
+		let result = C.restoreRevision(ybCustomState, args, {
+			now: Date.now(),
+			reservedNames: ybReservedNames(),
+		});
+		if (!result.ok) return result;
+		let old = ybCustomState;
+		let saved = await ybPersistCustomState(result.state);
+		if (!saved.ok) return saved;
+		let active = (ybGet(YB_FAMILY_PREF) || "") === result.theme.id;
+		if (active) {
+			try {
+				let applied = await applyFamily(result.theme.id, { recordHistory: false });
+				if (!applied) throw new Error("active custom theme could not be resolved");
+			} catch (e) {
+				Zotero.logError(e);
+				await ybRollbackState(old);
+				return ybFail("THEME_NOT_AVAILABLE", "主题已保存但界面刷新失败；已尝试保留保存前的版本。");
+			}
+		} else {
+			ybRefreshFamilyViews();
+		}
+		return {
+			ok: true,
+			data: {
+				theme: C.summarizeTheme(result.theme),
+				restoredFrom: result.restoredFrom,
+				refreshed: active,
+				report: result.report,
+				message: "旧内容已恢复为新的、更大的修订号；当前版本也在历史里，可以再回退。",
+			},
+		};
+	}
+
+	if (name === "delete_custom_theme") {
+		let activeId = ybGet(YB_FAMILY_PREF) || null;
+		let result = C.deleteTheme(ybCustomState, args, { activeId });
+		if (!result.ok) return result;
+		let saved = await ybPersistCustomState(result.state);
+		if (!saved.ok) return saved;
+		ybRefreshFamilyViews();
+		return { ok: true, data: { deleted: C.summarizeTheme(result.theme) } };
+	}
+
+	if (name === "apply_theme") {
+		let bad = ybArgsOnly(args, ["id", "scheme"]);
+		if (bad) return ybFail("INVALID_ARGUMENTS", bad);
+		if (typeof args.id !== "string" || !args.id || args.id.length > 80) {
+			return ybFail("INVALID_ARGUMENTS", "id 必须是 1–80 个字符的主题标识");
+		}
+		let targetPref = ybSchemePreference();
+		if (args.scheme !== undefined) {
+			if (args.scheme !== "auto" && args.scheme !== "light" && args.scheme !== "dark") {
+				return ybFail("INVALID_ARGUMENTS", "scheme 只能是 auto、light 或 dark");
+			}
+			targetPref = ybSchemeValue(args.scheme);
+		}
+		let family = ybFamilyById(args.id);
+		if (!family) return ybFail("THEME_NOT_FOUND", "找不到主题：" + args.id);
+		let old = ybCustomState;
+		let previous = {
+			familyId: String(ybGet(YB_FAMILY_PREF) || ""),
+			scheme: ybSchemePreference(),
+		};
+		let following;
+		try {
+			following = C.pushApplication(ybCustomState, previous);
+		} catch (e) {
+			return ybFail("INVALID_ARGUMENTS", "当前应用历史状态无效，无法记录这次切换");
+		}
+		// 先让历史落盘，校验/写入失败时界面完全没动；实际应用失败再把历史恢复原样。
+		let saved = await ybPersistCustomState(following);
+		if (!saved.ok) return saved;
+		try {
+			let applied = await applyFamily(args.id, { recordHistory: false });
+			if (!applied) throw new Error("family disappeared before apply");
+			if (args.scheme !== undefined) applyScheme(targetPref);
+		} catch (e) {
+			Zotero.logError(e);
+			await ybRollbackState(old);
+			return ybFail("THEME_NOT_AVAILABLE", "无法应用这个主题；没有更改当前配色与应用历史。");
+		}
+		let current = ybCurrentThemeData();
+		return { ok: true, data: { applied: current.active, current, wallpaper: current.wallpaper } };
+	}
+
+	if (name === "restore_previous_theme") {
+		let bad = ybArgsOnly(args, []);
+		if (bad) return ybFail("INVALID_ARGUMENTS", bad);
+		let popped = C.popApplication(ybCustomState);
+		if (!popped.ok) return popped;
+		let previous = popped.previous;
+		if (previous.familyId !== "" && !ybFamilyById(previous.familyId)) {
+			return ybFail("THEME_NOT_AVAILABLE", "上一次使用的主题已经不存在，无法恢复；应用历史保持不变。", {
+				themeId: previous.familyId,
+			});
+		}
+		let old = ybCustomState;
+		let saved = await ybPersistCustomState(popped.state);
+		if (!saved.ok) return saved;
+		try {
+			if (previous.familyId === "") {
+				// “原始配色”包括 Zotero 当初的深浅偏好：交还函数按快照原样还原。
+				restoreOriginalColors();
+			} else {
+				let applied = await applyFamily(previous.familyId, { recordHistory: false });
+				if (!applied) throw new Error("previous family unavailable");
+				applyScheme(previous.scheme);
+			}
+		} catch (e) {
+			Zotero.logError(e);
+			await ybRollbackState(old);
+			return ybFail("THEME_NOT_AVAILABLE", "无法恢复上一次的配色；应用历史保持不变。");
+		}
+		let current = ybCurrentThemeData();
+		return { ok: true, data: { restored: previous, current, wallpaper: current.wallpaper } };
+	}
+
+	throw new Error("Unknown tool: " + name);
+}
+
+/* ---------------------------------------------------- AI 配色：本机 HTTP 端点与令牌 */
+
+/* Zotero.Server.Endpoints 是全局 pathname → 构造器表；只有开关打开时我们才在
+ * 表里放自己的条目，关闭/卸载/退出立刻 delete。端点不联网、不带 CORS 放行头。
+ * 令牌是 32 字节随机数的 base64url（43 字符），只在偏好和“复制令牌”按钮之间
+ * 流转；这里任何日志、返回值、错误文本都不含它。 */
+function ybMcpTokenFormatOk(value) {
+	return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
+function ybEnsureMcpToken() {
+	let token = ybGet(YB_MCP_TOKEN_PREF);
+	if (ybMcpTokenFormatOk(token)) return token;
+	let next = ybBase64Url(ybRandomBytes(32));
+	ybSet(YB_MCP_TOKEN_PREF, next);
+	return next;
+}
+
+function ybHeader(headers, name) {
+	if (!headers) return undefined;
+	let target = name.toLowerCase();
+	if (typeof headers.get === "function") {
+		let v = headers.get(name);
+		if (v !== null && v !== undefined) return v;
+	}
+	for (let key of Object.keys(headers)) {
+		if (key.toLowerCase() === target) return headers[key];
+	}
+	return undefined;
+}
+
+// 固定长度累积异或：即使前缀错了也不提前 return，不把正确前缀的长度作为时序信号。
+function ybTokenMatches(given, expected) {
+	if (!ybMcpTokenFormatOk(expected) || typeof given !== "string") return false;
+	let diff = given.length ^ expected.length;
+	let n = expected.length;
+	for (let i = 0; i < n; i++) {
+		let code = given.length ? given.charCodeAt(i % given.length) : 0;
+		diff |= expected.charCodeAt(i) ^ code;
+	}
+	return diff === 0;
+}
+
+function ybMcpHeaders(extra) {
+	return Object.assign(
+		{
+			"Content-Type": "application/json; charset=utf-8",
+			"Cache-Control": "no-store",
+			"X-Content-Type-Options": "nosniff",
+			"Referrer-Policy": "no-referrer",
+		},
+		extra || {}
+	);
+}
+
+function ybMcpHttpError(status, code, message, extra) {
+	return [status, ybMcpHeaders(extra), JSON.stringify({ error: { code, message } })];
+}
+
+function ybUtf8ByteLength(text) {
+	if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text).length;
+	return unescape(encodeURIComponent(text)).length;
+}
+
+async function ybHandleMcpRequest(request) {
+	request = request || {};
+	let method = String(request.method || "");
+	if (method !== "POST") {
+		return ybMcpHttpError(405, "METHOD_NOT_ALLOWED", "只接受 POST。", { Allow: "POST" });
+	}
+	let headers = request.headers || {};
+	let host = ybHeader(headers, "host");
+	if (typeof host !== "string" || !YB_MCP_HOST_RE.test(host)) {
+		return ybMcpHttpError(403, "FORBIDDEN_HOST", "只接受本机回环地址。");
+	}
+	// 任何 Origin（包括 null、同源、空串）都不是本机原生客户端：拒绝且不放行 CORS。
+	if (ybHeader(headers, "origin") !== undefined) {
+		return ybMcpHttpError(403, "FORBIDDEN_ORIGIN", "不接受带 Origin 的请求。");
+	}
+	let expected = ybGet(YB_MCP_TOKEN_PREF);
+	let authorization = ybHeader(headers, "authorization");
+	let match = typeof authorization === "string" ? /^Bearer ([A-Za-z0-9_-]+)$/.exec(authorization) : null;
+	if (!match || !ybTokenMatches(match[1], expected)) {
+		// 缺失和错误不作区分，也不回显任何令牌内容。
+		return ybMcpHttpError(401, "UNAUTHORIZED", "需要有效的本机访问令牌。", { "WWW-Authenticate": "Bearer" });
+	}
+	let contentType = ybHeader(headers, "content-type");
+	let mediaType = typeof contentType === "string" ? contentType.split(";")[0].trim().toLowerCase() : "";
+	if (mediaType !== "application/json") {
+		return ybMcpHttpError(415, "UNSUPPORTED_MEDIA_TYPE", "请求体必须是 application/json。");
+	}
+	let limit = Yaobian.customEngine.LIMITS.requestBytes;
+	let declared = ybHeader(headers, "content-length");
+	if (declared !== undefined) {
+		let n = Number(declared);
+		if (Number.isFinite(n) && n > limit) {
+			return ybMcpHttpError(413, "PAYLOAD_TOO_LARGE", "请求体超过 " + limit + " 字节上限。");
+		}
+	}
+	let bodyBytes;
+	try {
+		bodyBytes = ybUtf8ByteLength(JSON.stringify(request.data === undefined ? null : request.data));
+	} catch (e) {
+		return ybMcpHttpError(400, "INVALID_REQUEST", "无法读取请求体。");
+	}
+	if (bodyBytes > limit) {
+		return ybMcpHttpError(413, "PAYLOAD_TOO_LARGE", "请求体超过 " + limit + " 字节上限。");
+	}
+	let MCP = Yaobian.mcpEngine;
+	let response;
+	try {
+		response = await MCP.handleRpc(request.data, {
+			version: Yaobian.version,
+			callTool: (name, args) => ybCallMcpTool(name, args),
+		});
+	} catch (e) {
+		Zotero.logError(e); // 只记错误对象；请求体和 Authorization 从不进日志。
+		response = { jsonrpc: "2.0", id: null, error: { code: -32603, message: "Internal error" } };
+	}
+	if (response === null) {
+		// 通知（含 notifications/initialized）不执行工具、不返回 JSON-RPC 响应正文。
+		return [202, { "Cache-Control": "no-store" }, ""];
+	}
+	return [200, ybMcpHeaders(), JSON.stringify(response)];
+}
+
+function ybRegisterMcpEndpoint() {
+	if (ybMcpEndpoint) return true;
+	if (!Zotero.Server || !Zotero.Server.Endpoints) {
+		ybLog("MCP endpoint unavailable: Zotero.Server is not ready");
+		return false;
+	}
+	let table = Zotero.Server.Endpoints;
+	if (Object.prototype.hasOwnProperty.call(table, YB_MCP_PATH)) {
+		ybLog("MCP endpoint unavailable: path already owned by another plugin");
+		return false;
+	}
+	class YaobianMcpEndpoint {
+		constructor() {
+			this.supportedMethods = ["POST"];
+			// Zotero 核心默认对 Mozilla UA / 带 Origin 的请求直接断线而不进插件；
+			// 打开这个开关是为了让请求到达本端点后由我们以 403 明确拒绝任何 Origin。
+			// 校验仍在 init 里：Host 回环、无 Origin、Bearer、单飞 JSON-RPC。
+			this.allowRequestsFromUnsafeWebContent = true;
+		}
+		// 必须恰好一个形参：Zotero.Server 以 init.length===1 走新式 request 对象接口。
+		init(request) {
+			return ybHandleMcpRequest(request);
+		}
+	}
+	table[YB_MCP_PATH] = YaobianMcpEndpoint;
+	ybMcpEndpoint = YaobianMcpEndpoint;
+	return true;
+}
+
+function ybUnregisterMcpEndpoint() {
+	try {
+		let table = Zotero.Server && Zotero.Server.Endpoints;
+		if (table && ybMcpEndpoint && table[YB_MCP_PATH] === ybMcpEndpoint) {
+			delete table[YB_MCP_PATH];
+		}
+	} catch (e) {
+		// 退出/卸载阶段 Zotero.Server 可能已经先一步收走；没什么可还的。
+	}
+	ybMcpEndpoint = null;
+}
+
+function ybMcpStatus() {
+	let enabled = !!ybGet(YB_MCP_ENABLED_PREF);
+	return {
+		enabled,
+		registered: !!ybMcpEndpoint,
+		address: YB_MCP_ADDRESS,
+		tokenReady: ybMcpTokenFormatOk(ybGet(YB_MCP_TOKEN_PREF)),
+	};
+}
+
+/* 面板的启用开关。先准备令牌、再注册、最后才写 enabled：注册失败不会留下
+ * “偏好说开着、实际没监听”的半开状态。关闭不删令牌，下次开启仍可沿用。 */
+function setMcpEnabled(enabled) {
+	let want = !!enabled;
+	try {
+		if (want) {
+			ybEnsureMcpToken();
+			if (!ybRegisterMcpEndpoint()) {
+				ybSet(YB_MCP_ENABLED_PREF, false);
+				notifyPane();
+				return false;
+			}
+			ybSet(YB_MCP_ENABLED_PREF, true);
+			ybLog("local MCP endpoint enabled");
+		} else {
+			ybSet(YB_MCP_ENABLED_PREF, false);
+			ybUnregisterMcpEndpoint();
+			ybLog("local MCP endpoint disabled");
+		}
+	} catch (e) {
+		Zotero.logError(e);
+		try {
+			ybSet(YB_MCP_ENABLED_PREF, false);
+		} catch (ignored) {}
+		ybUnregisterMcpEndpoint();
+		notifyPane();
+		return false;
+	}
+	notifyPane();
+	return true;
+}
+
+function resetMcpToken() {
+	ybSet(YB_MCP_TOKEN_PREF, ybBase64Url(ybRandomBytes(32)));
+	ybLog("local MCP token was rotated");
+	notifyPane();
+	return true;
+}
+
+function ybCopyText(value) {
+	try {
+		let clipboard = Zotero.Utilities && Zotero.Utilities.Internal && Zotero.Utilities.Internal.copyTextToClipboard;
+		if (typeof clipboard === "function") {
+			clipboard(value);
+			return true;
+		}
+	} catch (e) {
+		Zotero.logError(e);
+	}
+	return false;
+}
+
+function copyMcpAddress() {
+	return ybCopyText(YB_MCP_ADDRESS);
+}
+
+// 返回值只有成功与否，绝不把令牌本身交给调用方（按钮点击时粘贴板才有）。
+function copyMcpToken() {
+	let token = ybGet(YB_MCP_TOKEN_PREF);
+	if (!ybMcpTokenFormatOk(token)) return false;
+	return ybCopyText(token);
+}
+
+// 面板 UI 的删除也串行，读取待删修订与写入之间不会被 MCP 调用插队。
+function deleteCustomTheme(id) {
+	return ybSerial(async () => {
+		let theme = Yaobian.customEngine && ybCustomState ? Yaobian.customEngine.findTheme(ybCustomState, id) : null;
+		if (!theme) return ybFail("THEME_NOT_FOUND", "找不到自定义主题：" + id);
+		try {
+			return await ybDispatchTool("delete_custom_theme", {
+				id,
+				expectedRevision: theme.revision,
+			});
+		} catch (e) {
+			Zotero.logError(e);
+			throw e;
+		}
+	});
 }
 
 /* ------------------------------------------------- 设置里的管理面板 */
@@ -1098,6 +2052,13 @@ function exposeAPI() {
 		initPane,
 		// 交还配色也走 API：面板、菜单和 zotero-js-bridge 用同一条路。
 		restoreOriginalColors,
+		// AI 配色设置区用这些方法；令牌原文只进剪贴板，不出现在状态/返回值里。
+		mcpStatus: ybMcpStatus,
+		setMcpEnabled,
+		resetMcpToken,
+		copyMcpAddress,
+		copyMcpToken,
+		deleteCustomTheme,
 		state: () => ({
 			family: ybGet(YB_FAMILY_PREF),
 			scheme: Number(ybGet(YB_SCHEME_PREF)),
@@ -1156,29 +2117,113 @@ function notifyPane() {
 	}
 }
 
+/* 设置面板始终从同一份状态重建视图：内置 + 自定义的家族菜单、自定义列表、MCP
+ * 开关状态。MCP 写成功会经 refreshChrome/syncMenu 进 notifyPane；面板自己的删除
+ * 也走同一条队列与同一个 dispatch，不存在第二套存储或渲染。 */
+function rebuildPaneFamilies(doc) {
+	let list = doc.getElementById("yb-family");
+	if (!list) return;
+	let popup = list.querySelector("menupopup");
+	if (!popup) {
+		popup = doc.createXULElement("menupopup");
+		list.appendChild(popup);
+	}
+	let entries = ybAllFamilyEntries();
+	let signature = entries.map((e) => e.id + "\u0000" + e.source + "\u0000" + ybFamilyLabel(e)).join("\u0001");
+	if (popup.getAttribute("data-yb-signature") === signature) return;
+	while (popup.firstChild) popup.removeChild(popup.firstChild);
+	for (let entry of entries) {
+		let item = doc.createXULElement("menuitem");
+		item.setAttribute("value", entry.id);
+		// 用户主题名走纯文本 attribute，不拼 HTML/CSS。
+		item.setAttribute("label", ybFamilyLabel(entry));
+		popup.appendChild(item);
+	}
+	popup.setAttribute("data-yb-signature", signature);
+}
+
+function setPaneNotice(doc, text) {
+	let notice = doc.getElementById("yb-mcp-notice");
+	if (notice) notice.setAttribute("value", text || "");
+}
+
+function syncCustomThemeList(doc) {
+	let host = doc.getElementById("yb-custom-list");
+	if (!host) return;
+	let themes = Yaobian.customThemes || [];
+	let empty = doc.getElementById("yb-custom-empty");
+	if (empty) {
+		if (themes.length) empty.setAttribute("hidden", "true");
+		else empty.removeAttribute("hidden");
+	}
+	host.textContent = "";
+	let active = String(ybGet(YB_FAMILY_PREF) || "");
+	for (let theme of themes) {
+		let row = doc.createXULElement("hbox");
+		row.setAttribute("align", "center");
+		row.setAttribute("data-yb-custom-theme", theme.id);
+		let label = doc.createXULElement("label");
+		label.setAttribute("flex", "1");
+		label.setAttribute("crop", "end");
+		let isActive = theme.id === active;
+		let text = theme.name + "　·　修订 " + theme.revision;
+		if (isActive) text += "　·　正在使用（先切换到别的主题再删除）";
+		label.setAttribute("value", text);
+		row.appendChild(label);
+		let button = doc.createXULElement("button");
+		button.setAttribute("data-yb-delete-theme", theme.id);
+		button.setAttribute("label", "删除");
+		button.disabled = isActive;
+		if (isActive) button.setAttribute("tooltiptext", "正在使用的自定义主题不能删除。");
+		else button.setAttribute("tooltiptext", "删除这个自定义主题");
+		row.appendChild(button);
+		host.appendChild(row);
+	}
+}
+
+function syncMcpPane(doc) {
+	let status = ybMcpStatus();
+	let enabled = doc.getElementById("yb-mcp-enabled");
+	if (enabled) enabled.checked = status.enabled;
+	let state = doc.getElementById("yb-mcp-state");
+	if (state) {
+		state.setAttribute(
+			"value",
+			status.enabled && status.registered
+				? "已开启：只在 Zotero 运行时于本机回环地址提供 MCP。"
+				: status.enabled
+					? "开启失败：本机接口此刻不可用。关闭后再试，或查看错误控制台。"
+					: "已关闭：没有注册 MCP 端点。"
+		);
+	}
+	let address = doc.getElementById("yb-mcp-address");
+	if (address) {
+		address.setAttribute("value", status.address);
+		address.setAttribute("tooltiptext", status.address);
+	}
+	let token = doc.getElementById("yb-mcp-token-state");
+	if (token) {
+		token.setAttribute(
+			"value",
+			status.tokenReady ? "已生成，已隐藏；需要时点「复制令牌」。" : "尚未生成；第一次开启时自动创建。"
+		);
+	}
+	let copyToken = doc.getElementById("yb-mcp-copy-token");
+	if (copyToken) copyToken.disabled = !status.tokenReady;
+	let reset = doc.getElementById("yb-mcp-reset-token");
+	if (reset) reset.disabled = !status.tokenReady;
+}
+
 function initPane(root) {
 	let doc = root.ownerDocument;
 	ybPaneDocs.add(doc);
-
-	let list = doc.getElementById("yb-family");
 	// The items go in a menupopup CHILD, not on the menulist itself. Putting
-	// them straight on the menulist renders all 37 labels inline, spilling out
+	// them straight on the menulist renders every label inline, spilling out
 	// of the control -- it looks like a styling bug but it is a structural one.
 	// Zotero's own drop-downs do it this way (preferences_export.js
-	// buildQuickCopyFormatDropDown).
-	if (list && !list.querySelector("menupopup")) {
-		let popup = doc.createXULElement("menupopup");
-		list.appendChild(popup);
-		for (let family of Yaobian.themes) {
-			let item = doc.createXULElement("menuitem");
-			item.setAttribute("value", family.id);
-			item.setAttribute(
-				"label",
-				family.nameEn ? family.name + "  " + family.nameEn : family.name
-			);
-			popup.appendChild(item);
-		}
-	}
+	// buildQuickCopyFormatDropDown). 37 个内置 + 用户保存的自定义主题都由同一
+	// 个 rebuildPaneFamilies 填入，创建/改名/删除后整体重建。
+	rebuildPaneFamilies(doc);
 
 	let on = (id, type, fn) => {
 		let el = doc.getElementById(id);
@@ -1186,7 +2231,7 @@ function initPane(root) {
 			el.addEventListener(type, fn);
 		}
 	};
-	on("yb-family", "command", (e) => applyFamily(e.target.value));
+	on("yb-family", "command", (e) => ybRequestApply(e.target.value));
 	on("yb-scheme", "command", () => {
 		applyScheme(Number(doc.getElementById("yb-scheme").value));
 	});
@@ -1198,6 +2243,46 @@ function initPane(root) {
 	on("yb-wp-opacity", "input", (e) => showOpacity(doc, Number(e.target.value)));
 	on("yb-wp-opacity", "change", (e) => setWallpaperOpacity(Number(e.target.value)));
 	on("yb-restore", "command", () => restoreOriginalColors());
+	on("yb-mcp-enabled", "command", (e) => {
+		let want = !!e.target.checked;
+		let ok = setMcpEnabled(want);
+		setPaneNotice(doc, ok ? (want ? "已开启。请把上方地址和令牌交给本机 AI 客户端。" : "已关闭；旧连接不再可用，自定义主题和令牌仍保留。") : "开启失败；本机接口此刻不可用。");
+	});
+	on("yb-mcp-copy-address", "command", () => {
+		setPaneNotice(doc, copyMcpAddress() ? "地址已复制到剪贴板。" : "复制失败，请手动选择上方地址。");
+	});
+	on("yb-mcp-copy-token", "command", () => {
+		setPaneNotice(doc, copyMcpToken() ? "令牌已复制到剪贴板；请只交给信任的 AI 客户端。" : "没有可复制的令牌，先开启开关。");
+	});
+	on("yb-mcp-reset-token", "command", () => {
+		resetMcpToken();
+		setPaneNotice(doc, "令牌已重置。旧令牌和旧客户端连接立即失效，请把新令牌重新交给客户端。");
+	});
+	on("yb-custom-list", "click", async (e) => {
+		let target = e.target;
+		while (target && target !== doc && !(target.getAttribute && target.getAttribute("data-yb-delete-theme"))) {
+			target = target.parentNode;
+		}
+		let id = target && target.getAttribute ? target.getAttribute("data-yb-delete-theme") : null;
+		if (!id) return;
+		let theme = (Yaobian.customThemes || []).find((t) => t.id === id);
+		if (!theme) return;
+		let win = doc.defaultView;
+		let okToDelete =
+			win && typeof win.confirm === "function"
+				? win.confirm("确定删除自定义主题「" + theme.name + "」吗？\n这会删除它的全部配色和修订历史，不能撤销；正在使用的主题不能删除。")
+				: false;
+		if (!okToDelete) return;
+		try {
+			let result = await deleteCustomTheme(id);
+			if (result && result.ok) setPaneNotice(doc, "已删除自定义主题「" + theme.name + "」。");
+			else if (result && result.error) setPaneNotice(doc, "没有删除：" + result.error.message);
+		} catch (err) {
+			Zotero.logError(err);
+			setPaneNotice(doc, "删除失败；主题库保持原样。");
+		}
+		notifyPane();
+	});
 
 	syncPane(doc);
 }
@@ -1214,6 +2299,7 @@ function syncPane(doc) {
 	if (!list) {
 		return;
 	}
+	rebuildPaneFamilies(doc);
 	let family = currentFamily();
 	list.value = family ? family.id : "";
 
@@ -1256,11 +2342,13 @@ function syncPane(doc) {
 		let exists = path ? isReadableFile(path) : false;
 		let bits = [
 			"插件 v" + Yaobian.version + " · Zotero " + Zotero.version,
-			Yaobian.themes.length + " 个家族",
+			Yaobian.themes.length + " 个内置家族 · " + (Yaobian.customThemes || []).length + " 个自定义主题",
 			"壁纸：" + (!path ? "未选择" : exists ? "已就绪" : "文件找不到了"),
 		];
 		status.setAttribute("value", bits.join("　·　"));
 	}
+	syncCustomThemeList(doc);
+	syncMcpPane(doc);
 }
 
 /* The role names a user sees, in the order the chips are drawn. These are also

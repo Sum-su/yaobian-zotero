@@ -1078,7 +1078,7 @@ var YAOBIAN_THEMES = [
    "ink3": "#CCCCCC",
    "line": "#B3B3B3",
    "accent": "#FFD60A",
-   "select": "#005B9F",
+   "select": "#005EA6",
    "onAccent": "#000000",
    "azure": "#FFD60A",
    "quaternary": "#757575",

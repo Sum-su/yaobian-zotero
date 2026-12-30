@@ -5,3 +5,6 @@ pref("extensions.yaobian.family", "qing-ci");
 pref("extensions.yaobian.wallpaper.enabled", false);
 pref("extensions.yaobian.wallpaper.path", "");
 pref("extensions.yaobian.wallpaper.opacity", 30);
+// AI 配色（本机 MCP）：默认关闭；第一次在设置里开启时才生成随机令牌。
+pref("extensions.yaobian.mcp.enabled", false);
+pref("extensions.yaobian.mcp.token", "");

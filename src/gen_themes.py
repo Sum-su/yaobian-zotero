@@ -94,7 +94,8 @@ AUTHORED_FAMILIES = [
         # Pure black paper, pure white ink. Amber is the accent role and its
         # foreground is black (14.88:1), never white. Greys for secondary and
         # tertiary text stay brighter than AAA (7:1). Selected rows use their
-        # own solid deep blue below rather than the accent fill.
+        # own solid deep blue below rather than the accent fill; its white
+        # label and icons clear AA at 6.66:1 without giving up the 3:1 edge.
         "dark": {
             "background": "#000000",
             "foreground": "#FFFFFF",
@@ -109,8 +110,8 @@ AUTHORED_FAMILIES = [
             # black on it (14.88:1). The selected row is different: Zotero
             # swaps in its stock white icons there, which vanish on amber.
             # A solid deep blue carries white text and those white icons at
-            # 7.01:1, and stands 3.00:1 apart from the pure black paper.
-            "select": "#005B9F",
+            # 6.66:1, and stands 3.15:1 apart from the pure black paper.
+            "select": "#005EA6",
             "onAccent": "#000000",
             "azure": "#FFD60A",
             "quaternary": "#757575",

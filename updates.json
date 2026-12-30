@@ -3,9 +3,9 @@
     "yaobian@zotero": {
       "updates": [
         {
-          "version": "0.5.0",
-          "update_link": "https://github.com/Sum-su/yaobian-zotero/releases/download/v0.5.0/yaobian.xpi",
-          "update_hash": "sha256:6fd88747b8f870336c6aea72f11ab30d45472216d219dd7e171b21c5c5e02210",
+          "version": "0.6.0",
+          "update_link": "https://github.com/Sum-su/yaobian-zotero/releases/download/v0.6.0/yaobian.xpi",
+          "update_hash": "sha256:540e3b91dc27e5c65007825ca991368ec162915996b9e5c9d9a618abec4147fb",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",

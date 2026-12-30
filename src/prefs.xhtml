@@ -83,6 +83,41 @@
     </groupbox>
   </vbox>
 
+  <vbox class="main-section" id="yaobian-pane-mcp">
+    <groupbox aria-labelledby="yb-mcp-title">
+      <label><html:h2 id="yb-mcp-title">AI 配色（MCP）</html:h2></label>
+      <label id="yb-mcp-intro">让 Claude、Codex、Cursor 等支持 MCP 的 AI 客户端，用自然语言帮你设计并应用配色。默认关闭；模型和 API Key 由你的 AI 客户端提供，窑变不联网、不调用模型。</label>
+      <separator class="thin"/>
+      <checkbox id="yb-mcp-enabled" native="true" label="允许本机 AI 客户端连接窑变"/>
+      <label id="yb-mcp-state" value="已关闭：没有注册 MCP 端点。"/>
+      <hbox align="center">
+        <label value="本机地址"/>
+        <label id="yb-mcp-address" flex="1" crop="center"/>
+        <button id="yb-mcp-copy-address" label="复制地址"/>
+      </hbox>
+      <hbox align="center">
+        <label value="访问令牌"/>
+        <label id="yb-mcp-token-state" flex="1" crop="end"/>
+        <button id="yb-mcp-copy-token" label="复制令牌"/>
+        <button id="yb-mcp-reset-token" label="重置令牌"/>
+      </hbox>
+      <label id="yb-mcp-notice" value=""/>
+      <label>只接受这台电脑上、带有效令牌的请求。把地址和令牌交给 AI 客户端时，请求头使用 Authorization: Bearer。令牌相当于密码，不要分享给不信任的人。</label>
+      <label>窑变只负责配色管理和渲染：AI 不能执行代码、读写文件或访问文献库。关闭开关会立刻断开连接，已保存的主题保留；卸载只清令牌，不删主题文件。</label>
+      <label>内置家族只读。AI 新建的是有名字、分深浅的自定义主题，你让它应用后才会切换。开启壁纸时，实际对比度还取决于图片。</label>
+    </groupbox>
+  </vbox>
+
+  <vbox class="main-section" id="yaobian-pane-custom">
+    <groupbox aria-labelledby="yb-custom-title">
+      <label><html:h2 id="yb-custom-title">自定义主题</html:h2></label>
+      <label id="yb-custom-intro">由 AI 通过 MCP 创建和微调。保存后会出现在上面的家族下拉和工具菜单里，不用 AI 也能切换。</label>
+      <separator class="thin"/>
+      <vbox id="yb-custom-list"/>
+      <label id="yb-custom-empty">还没有自定义主题。开启 AI 配色后，请 AI 帮你设计一套，或先检查一下对比度。</label>
+    </groupbox>
+  </vbox>
+
   <vbox class="main-section" id="yaobian-pane-status">
     <groupbox aria-labelledby="yb-status-title">
       <label><html:h2 id="yb-status-title">状态</html:h2></label>
