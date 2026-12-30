@@ -12,9 +12,9 @@ Zotero 有两个互不相干的主题界面，行为完全不一样：
 | 改完要重启吗 | 不用，热生效 | 手改的话要 |
 | 接口规模 | 4 个字段 | 约 24 个 `--material-*` / `--fill-*` 变量 |
 
-阅读器那套是真接口：一套主题就是 `{id, label, background, foreground, invertImages?}`，存在 `Zotero.SyncedSettings` 的 `readerCustomThemes` 下，选中的那套记在 `reader.lightTheme` / `reader.darkTheme` 偏好里。但它没有**目录**——每加一套就多一个色块，那个小弹窗一行三个。36 套 × 2 就是 24 行。
+阅读器那套是真接口：一套主题就是 `{id, label, background, foreground, invertImages?}`，存在 `Zotero.SyncedSettings` 的 `readerCustomThemes` 下，选中的那套记在 `reader.lightTheme` / `reader.darkTheme` 偏好里。但它没有**目录**——每加一套就多一个色块，那个小弹窗一行三个。37 套 × 2 共 74 项，按一行三个会排成 25 行。
 
-所以插件占住两个槽位，选中家族时改写它们。Zotero 原生的主题列表里始终只有你选的那一套（`青瓷·浅` / `青瓷·深`），36 套则放在工具菜单里。
+所以插件占住两个槽位，选中家族时改写它们。Zotero 原生的主题列表里始终只有你选的那一套（`青瓷·浅` / `青瓷·深`），37 套则放在工具菜单里。
 
 界面那套没有扩展点，插件做的事和 `userChrome.css` 一样——注入样式表——只是改成**author 层、热更新**，在应用内部完成，而不是 user 层、改完重启。
 
@@ -65,7 +65,7 @@ chrome-document-global-created -> chrome://zotero/content/preferences/preference
 
 - `shutdown()` 且 `reason` 是 **4（禁用）** 或 **6（卸载）**。退出（2）和升级（7）不动 —— 下一次启动还是我们，交还再接管只会闪一下。
 - `restoreOriginalColors()`：菜单和面板里的「恢复 Zotero 原始配色」。它清掉家族偏好，`applyChrome()` 于是撤掉样式表和壁纸层，再 `revertZoteroPrefs()`。
-- `uninstall()`：第二次机会，另外清掉 `extensions.yaobian.*`（用 `getChildList`），下一次安装不该继承上一次的家族和壁纸。
+- `uninstall(data, reason)`：只在 `reason === 6`（真正的卸载）时执行，是第二次机会，另外清掉 `extensions.yaobian.*`（用 `getChildList`），下一次安装不该继承上一次的家族和壁纸。AddonManager 在升级/降级时同样会把 `uninstall` 回调的 reason 传成 7/8；0.4.2 的无条件实现会把用户升级前的家族、深浅、壁纸与交还快照一并抹成默认值，这是 0.5.0 开发时在真机升级中复现到的问题。现在 7/8 直接返回，由 `shutdown()` 的不交还路径保留所有偏好，`tests/restore.test.mjs` 也覆盖了 7/8 后状态原样。正在运行的旧版回调不能被新包替换：首次从旧版升到 0.5.0 仍然执行旧回调，之后的升级/降级才由新守卫保护。
 
 **顺序是偏好先、条目后。** `SyncedSettings` 里的 `readerCustomThemes` 一旦少了 `custom-yaobian-light` / `custom-yaobian-dark`，Zotero 自己会把指向它们的 `reader.lightTheme` / `reader.darkTheme` 清掉（`reader.js` 的 `onSaveCustomThemes`）。先删条目，刚还回去的用户原选择会被这一下正好盖掉。删条目由 `dropOwnedThemes()` 单独做，不能复用 `pushToOpenReaders()` —— 它最后会无条件把我们的 id 重新选上。
 
@@ -76,6 +76,44 @@ chrome-document-global-created -> chrome://zotero/content/preferences/preference
 禁用时还会置 `extensions.yaobian.reapply = true`，把当时选的深/浅记进 `reapply-scheme`；`startup()` 末尾看到标记就重新 `applyFamily()` 和 `applyScheme()`。没有这个标记的话，要么重启后配色丢了，要么每次启动都 apply —— 那会覆盖掉用户在交还之后自己手选的阅读器主题。
 
 `shutdown()` 清理窗口用的是 `chromeWindows()` 而不是 `Zotero.getMainWindows()`：设置窗口（`#zotero-prefs`）里也有我们贴的样式表，只清主窗口的话，禁用之后它还是窑变的颜色。
+
+## 高对比度：第 37 套，本仓库手写
+
+`src/gen_themes.py` 有两种输入。`load_families()` 先从上游 VS Code 主题目录投影出原来的 36 套，再把 `AUTHORED_FAMILIES` 接在后面。后者只存在于 Zotero 插件里，不依赖上游是否新增主题；第 37 套「高对比度」（id `gao-dui-bi`）就在这里。`src/themes.js` 仍是生成物，不要手改；`NOTICE.md` 里只把前 36 套归给上游的色板来源。
+
+必需角色仍是十项：`background`、`foreground`、`side`、`tab`、`surface`、`ink2`、`ink3`、`line`、`accent`、`select`。手写家族还可选填六个角色字段，缺省时保持投影家族的推导，不产出额外覆盖：
+
+| 可选字段 | 对应的 CSS 变量 | 缺省值 |
+|---|---|---|
+| `onAccent` | `--yb-on-accent`，并覆盖 Zotero 的 `--color-accent-text`、`--accent-white`、`--color-focus-outer-border` | 不产出 |
+| `azure` | `--yb-azure` | `color-mix(in srgb, accent 70%, background)` |
+| `quaternary` / `quinary` | `--yb-quaternary` / `--yb-quinary` | 前景色分别混入底色 16% / 9% |
+| `onSelect` | `--yb-on-select`，选中行的文字前景（原生图标仍由 Zotero 自己绘制） | `foreground` |
+| `stripe` | `--yb-stripe`，再映射给 Zotero 的 `--material-stripe` | 前景色混入底色 4% |
+
+高对比度只覆盖这些值来消除灰阶的歧义：深色 `#000000` 底、`#FFFFFF` 正文；浅色 `#FFFFFF` 底、`#000000` 正文。次级和三级文字在深色分别是 `#E6E6E6` / `#CCCCCC`，在浅色是 `#1F1F1F` / `#3D3D3D`，四级填充 `#757575` 在两种底上都约 4.6:1，五级填充在深色为 `#666666`、浅色为 `#8A8A8A`，既与底可辨，也能承载对比足够的文字。`stripe` 直接等于背景色，所以书库行保持统一的纯底，不回到 Zotero 默认的灰色斑马纹。
+
+**选中为什么用实心底，又为什么和强调色分开。** 投影家族的 `select` 是带 alpha 的釉色，选中后底下仍是家族纸色；这套则取实心底，因为半透明色与纸色叠合后，白字或白图标的余量会被吃掉。浅色选中的实心底取强调色 `#0033B3` 深蓝；深色的强调色 `#FFD60A` 亮琥珀仍然负责文字、焦点和默认按钮等强调填充。`onAccent` 分别为 `#FFFFFF`（浅色）/ `#000000`（深色），也就是深色琥珀上用黑字，不能沿用 Zotero 默认的「强调色上永远写白字」：需要同时覆盖 `--accent-white`（名字叫 white，实际是强调色上的前景）和 `--color-accent-text`。焦点外框改由强调色画，避免原来的白色/黑色外框在纯黑或纯白底上消失。只有手写了 `onAccent` 的家族会多出这几项，其它 36 套和未设该字段的家族不变。
+
+深色的**选中底色不跟强调色相同**，由 `select` 单独给 `#005B9F`，选中行的前景由 `onSelect` 给 `#FFFFFF`。原因是 Zotero 11 在选中且聚焦的文献行与集合行上自己会切到白色的原生图标；若照旧用亮琥珀作底，即使把文字改成黑色，白图标仍然几乎不可见。深蓝 `#005B9F` 上白字与白图标约 7.0:1，和纯黑纸面约 3.0:1，选中范围仍看得出来。浅色 `select` 仍是 `#0033B3`、`onSelect` 白，约 9.9:1。`onSelect` 缺省为 `foreground`，普通家族保留半透明釉色选中与各自主文字色；高对比度显式指定 `onAccent`、`onSelect`、`azure`、`quaternary`、`quinary`、`stripe`，深色的 `azure` 与强调色同为琥珀。
+
+这些是**指定前景/背景对的 WCAG 相对亮度比**，不是对整个界面所有像素的认证：高对比度下主文在纸底上为 21:1，次级与三级文字均 ≥7:1；强调填充上的文字约 14.9:1（深色琥珀配黑字）/ 9.9:1（浅色深蓝配白字）；实心选中行的白字与白图标约 7.0:1（深色深蓝）/ 9.9:1（浅色深蓝）。壁纸与不透明度会叠上图片和半透明表面，不在这些数值的保证范围内。`tests/high-contrast.test.mjs` 对角色值、派生变量、两种模式生成的 CSS、选中前景与底色做了数值与字符串断言，也检查生成的样式没有覆盖原生图标；改色板时先把目标写进测试。
+
+## Zotero 11：虚拟列表的前景、斑马纹与原生图标
+
+`src/manifest.json` 与 `updates.json` 的兼容范围是 `strict_min_version: "7.0"`、`strict_max_version: "11.*"`；0.5.0 在本机实测的 Zotero 版本是 **11.0**（此前版本曾在 10.0.8 上验证）。Zotero 11 的主界面仍是 Gecko chrome，插件的 `--yb-*` 到 `--material-*` / `--fill-*` 变量映射照常注入，但实际控件有三处不会只靠原有映射自动正确：
+
+- **根文字色。** Zotero 的根元素 `color` 不跟 `--fill-primary` 走，实测 11.0 的深色窗口继承到的是近白 `rgb(251,251,254)`，而不是我们给高对比度的 `#FFFFFF`。`paletteBlock()` 在 selector 根块里加 `color: var(--yb-ink) !important`；`--yb-ink` 仍由深浅两套调色板决定，普通家族用它自己的主文字色。
+- **斑马纹。** 虚拟列表奇数行用 `--material-stripe`，原来没有映射，深色高对比度下露出 Zotero 默认的 `#292929`，纯黑纸面被切成灰条。现在映射到 `--yb-stripe`：投影家族默认是前景 4% 混入底色，保持轻微区分；高对比度显式指定 `stripe` 等于背景，奇偶行同色。
+- **选中行前景。** Zotero 的虚拟列表对选中、聚焦与 `:not(:focus-within)` 有多条规则；只把背景改成 `--yb-select` 时，开发中高对比度深色实测出现亮琥珀 `rgb(255,214,10)` 底上的白字，仍不达标。现在 `#zotero-items-tree` 与 `#zotero-collections-tree` 的 `.selected` 同时 `!important` 覆盖 `background-color: var(--yb-select)` 和 `color: var(--yb-on-select)`。普通家族的 `onSelect` 缺省是 `foreground`，保留原来的半透明釉色及对应的主文字色；高对比度用实心底，浅色是深蓝 `#0033B3` 配白字，深色则由 `select` 单独给深蓝 `#005B9F`、`onSelect` 给白。深色的亮琥珀 `#FFD60A` 只做强调/按钮/焦点色，不兼任选中底，这样 Zotero 自带的白色选中图标和文字都能看清；选中前景因此不能沿用 `onAccent` 的黑色，两者是有意分开的。
+
+**教训：原生图标保持 Zotero 自己的绘制，不要重涂，更不能把 `white/` 资源当遮罩。** Zotero 11 的原生文献类型图标不是单层图：例如 `item-type/16` 下的 `dark`、`light` 资源本身就是白轮廓加彩色细节的多级透明叠加。Zotero 的样式用多层 `background: image-set(...)` 为每行同时声明亮、暗、选中等图层，再由状态规则选择显示哪一层；集合侧栏的静态图标同理，选中且聚焦的行会自己切到 `white/` 版本。插件只需要决定行的底色和文字色，白色图标出现在选中的深蓝底上就适合阅读。
+
+0.5.0 的开发预览曾走过一条错路：直接给原来的 `background-color` 上墨，会盖住这些彩色多色图标，于是又把 `item-type/16/white/*.svg` 和 `collection-tree/16/white/*.svg` 当作 alpha mask，写了 `nativeIconCSS()`、`YB_TYPE_ICONS`（51 个文献类型）、`YB_COLLECTION_ICONS`（15 个静态集合图标），并清掉原生 `background-image` 后加 `mask` / `-webkit-mask` 与 `--yb-icon`。在运行中的 Zotero 11.0 上，这些元素的 computed `maskImage` 确实指向了正确的 `white/` URL，图标资源也能单独解码，但真实书库每一行的图标却变成了实心小色块——把原生多层 `image-set` 背景清掉后，遮罩没有呈现轮廓，反而把底层填色整个露了出来。这是普通家族也会中招的回归，由用户截图发现。**该方案已整体删除，不留开关、不留降级分支**：样式表不写 `.icon-item-type`、`.icon-css`、`mask`、`--yb-icon`，也不设原生图标的 `background-image`、`color`、`fill` 或 `stroke`。普通家族与高对比度都保留 Zotero 自己的彩色／白色状态图层；只有壁纸原有规则仍可对玻璃表面设置 `background-image: none`。
+
+删除后真机复核（Zotero 11.0）读取到的是原生图层而非遮罩：青瓷浅色的选中行，`.icon-item-type` 的 `background-image` 是包含 `item-type/16/light/journal-article.svg` 与 `item-type/16/white/journal-article.svg` 等层的 `image-set`，普通行是 `note.svg` 的原生多层，集合图标是 `collection-tree/16/library.svg` 的 light/white/dark 层；`backgroundColor` 为全透明，`maskImage` 和 `webkitMaskImage` 都是 `none`，插件样式里无任何图标选择器或 mask。高对比度浅／深色与普通青瓷切回后均如此。
+
+`tests/high-contrast.test.mjs` 现在用负向回归守住这条边界：对多个 Zotero 版本（11.0、10.0.8、7.0、空）、普通与高对比度、有／无壁纸生成的 `chromeCSS`，不得含 `item-type/16`、`collection-tree/16`、`data-item-type`、`.icon-item-type`、`.icon-css`、mask 属性或 `--yb-icon`；无壁纸时不得出现 `background-image`。同时保留对原生图标之外的修复断言：根 `color`、斑马纹变量、选中行的背景与前景。真机验收既读 Gecko 计算出的根色、行底色／文字色，也要读原生图标的 `backgroundColor`、`backgroundImage` 与 `maskImage`，不能只凭自己生成的 CSS 字符串或某个遮罩属性存在就判定视觉正确。
 
 ## 其它
 

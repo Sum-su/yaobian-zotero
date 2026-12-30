@@ -273,8 +273,16 @@ function adoptLegacyPrefs() {
 function install() {}
 
 /* 卸载时 uninstall 是第二次机会（禁用那条路在 shutdown 里已经还过一遍）。清掉
- * extensions.yaobian.*：下一次安装不该继承上一个安装的家族和壁纸。 */
-function uninstall() {
+ * extensions.yaobian.*：下一次安装不该继承上一个安装的家族和壁纸。
+ *
+ * 但 AddonManager 在升级/降级时也会调 uninstall（reason 7/8），紧接着就启动新
+ * 版本。那不是卸载：这里若照常清偏好，会把用户刚升级前的家族、深/浅、壁纸
+ * 一起抹掉（开发 0.5.0 时在真机上复现了旧版无条件 uninstall 的这个
+ * 问题）。只有真正的卸载（reason 6）才清理。 */
+function uninstall({ id, version, rootURI } = {}, reason) {
+	if (reason !== YB_REASON_UNINSTALL) {
+		return;
+	}
 	try {
 		revertZoteroPrefs();
 		for (let name of Services.prefs.getChildList("extensions.yaobian.")) {
@@ -632,12 +640,28 @@ function palette(role, wp) {
 		"--yb-line: " + role.line,
 		"--yb-accent: " + role.accent,
 		"--yb-select: " + role.select,
-		// -- 派生：让 36 个家族不必逐个手调
+		// 选中行的文字：普通家族沿用主题自己的前景墨色；高对比度深色
+		// 选中底是深蓝，文字用白色 onSelect（亮琥珀强调色底仍是黑字）。
+		"--yb-on-select: " + (role.onSelect || role.foreground),
+		// 斑马纹：普通家族在底色上掺 4% 墨色，保留行与行的轻微区分；高对比
+		// 家族显式给背景色，奇数行、偶数行都是同一张纯黑/纯白纸。
+		"--yb-stripe: " + (role.stripe || blend(role.foreground, 4, role.background)),
+		// -- 派生：投影来的家族不必逐个手调；手写家族（高对比度）可以给
+		// azure / quaternary / quinary 显式值，缺省时仍走原来的混色公式。
 		"--yb-menu: " + mix(role.surface, 92),
-		"--yb-azure: " + blend(role.accent, 70, role.background),
-		"--yb-quaternary: " + blend(role.foreground, 16, role.background),
-		"--yb-quinary: " + blend(role.foreground, 9, role.background),
-	];
+		"--yb-azure: " + (role.azure || blend(role.accent, 70, role.background)),
+		"--yb-quaternary: " + (role.quaternary || blend(role.foreground, 16, role.background)),
+		"--yb-quinary: " + (role.quinary || blend(role.foreground, 9, role.background)),
+	].concat(role.onAccent ? [
+		// 高对比度家族的强调色是亮琥珀/深蓝，底色上的字不能沿用 Zotero 默认的
+		// 白字：--color-accent-text 管选中项和列表，--accent-white 管默认按钮与
+		// 输入框选区。两者换成家族指定的前景色；焦点环改由强调色自己画，
+		// 否则黑底上的黑色外环会直接消失。其它家族不产出这几项，保持原样。
+		"--yb-on-accent: " + role.onAccent,
+		"--color-accent-text: " + role.onAccent,
+		"--accent-white: " + role.onAccent,
+		"--color-focus-outer-border: " + role.accent,
+	] : []);
 }
 
 const YB_MAPPING = [
@@ -647,6 +671,9 @@ const YB_MAPPING = [
 	"--material-toolbar: var(--yb-toolbar)",
 	"--material-tabbar: var(--yb-tab)",
 	"--material-menu: var(--yb-menu)",
+	// Zotero 11 的虚拟列表用 --material-stripe 画奇数行，不映射它就会露出
+	// Zotero 自带灰（白底上的 whitesmoke / 黑底上的 #292929），与所选家族无关。
+	"--material-stripe: var(--yb-stripe)",
 	"--material-border: 1px solid var(--yb-line)",
 	"--material-accent: var(--yb-accent)",
 	// -- 字
@@ -735,6 +762,9 @@ function paletteBlock(family, wp, selector) {
 	let decls = (list) => list.map((d) => "\t" + d + " !important;").join("\n");
 	return (
 		selector + " {\n" +
+		// Firefox 自己的根 color 是近白 #fbfbfe / 近黑，不随 --fill-primary 走；
+		// 列表标题、未选中的行都继承它。把根的文字色也接到家族墨色上。
+		"\tcolor: var(--yb-ink) !important;\n" +
 		decls(palette(family.light, wp).concat(YB_MAPPING)) +
 		"\n}\n" +
 		// Deep/shallow is Zotero's own 外观 setting; it drives this media query.
@@ -762,10 +792,18 @@ function chromeCSS(family, wp) {
 		cssHeader(family, wp) +
 		YB_LAYER_CSS +
 		paletteBlock(family, wp, "#main-window") +
-		// The one structural rule: Zotero's selected rows are neutral grey.
+		// 选中行：Zotero 11 的虚拟列表给 .selected 的行底色用 --color-accent，但
+		// 文字颜色由聚焦/未聚焦两条规则争抢，实际并不稳定吃 --color-accent-text。
+		// 以前这里只覆写底色，高对比深色下就出现黄底白字。底色和前景一起定，
+		// 普通家族用主题墨色，高对比家族用 onSelect（对各自的实心选中底色
+		// 校验过：深色选中是深蓝，不是亮琥珀强调色）。
 		"#main-window #zotero-items-tree .selected,\n" +
 		"#main-window #zotero-collections-tree .selected {\n" +
-		"\tbackground-color: var(--yb-select) !important;\n}\n" +
+		"\tbackground-color: var(--yb-select) !important;\n" +
+		"\tcolor: var(--yb-on-select) !important;\n}\n" +
+		// 原生图标（文献类型、集合状态、展开箭头）保持 Zotero 自己的绘制，
+		// 不写 mask/background-image/color 覆盖：Zotero 11 已按主题与选中态
+		// 自己切换预着色图层。这里只决定行底与文字色。
 		(wp ? wallpaperCSS(wp) : "")
 	);
 }
@@ -1124,7 +1162,7 @@ function initPane(root) {
 
 	let list = doc.getElementById("yb-family");
 	// The items go in a menupopup CHILD, not on the menulist itself. Putting
-	// them straight on the menulist renders all 36 labels inline, spilling out
+	// them straight on the menulist renders all 37 labels inline, spilling out
 	// of the control -- it looks like a styling bug but it is a structural one.
 	// Zotero's own drop-downs do it this way (preferences_export.js
 	// buildQuickCopyFormatDropDown).

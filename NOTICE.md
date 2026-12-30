@@ -6,13 +6,17 @@
 
 ## 配色数据：窑变 VS Code 主题
 
-`src/themes.js` 是**生成的**，不手写。它从 <https://github.com/Sum-su/yaobian-theme>
-的 72 个 VS Code 主题里取角色色，投影成 Zotero 的两个契约：
+`src/themes.js` 是**生成的**，不手写。其中前 **36 套**来自 <https://github.com/Sum-su/yaobian-theme>
+的 72 个 VS Code 主题：取角色色，投影成 Zotero 的两个契约：
 
 - 阅读器的 4 字段主题（`background` / `foreground`）
 - 主窗口的 `--material-*` / `--fill-*` / `--accent-*` 变量组
 
 那个仓库也是 MIT，作者同为 Sum-su，所以同源同许可。
+
+### 第 37 套：高对比度（本项目原创）
+
+第 37 套「高对比度」（id `gao-dui-bi`）**不是**从 VS Code 主题投影的，也不来自下列任何第三方色板。它的角色色由本项目在 `src/gen_themes.py` 的 `AUTHORED_FAMILIES` 中原创手写，只为 Zotero 插件提供，没有对应的上游 VS Code 主题。这些通用颜色数值与相应代码同样以本项目 MIT 许可发布，不附带任何第三方署名要求。
 
 ### 这些配色的上游
 

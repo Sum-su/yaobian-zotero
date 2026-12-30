@@ -230,10 +230,39 @@ test("uninstall is the second pass: extension prefs are gone too", async () => {
 	await env.ctx.applyFamily("qing-ci")
 	env.ctx.applyScheme(0)
 	env.ctx.shutdown({}, 6)
-	env.ctx.uninstall()
+	env.ctx.uninstall({ id: "yaobian@zotero" }, 6)
 	assert.deepEqual(env.prefsApi.getChildList("extensions.yaobian."), [])
 	assert.equal(val(env, P_TOOLBAR), 1)
 	assert.equal(env.state.themes.length, 0)
+})
+
+test("upgrade and downgrade callbacks must not wipe the user's preferences", async () => {
+	// AddonManager calls uninstall() with reason 7/8 right after shutdown() on an
+	// in-place upgrade. 0.4.2 cleaned up unconditionally there, resetting family,
+	// scheme, wallpaper and snapshots just before the new version started.
+	for (const reason of [7, 8]) {
+		const env = makeEnv({
+			themes: [QINGCI, RUYAO],
+			prefs: { [P_TOOLBAR]: 1, [P_LIGHT]: "solarized-light", [P_DARK]: "solarized-dark" },
+			readerThemes: [{ id: "custom-green", label: "绿", background: "#e8f0e6", foreground: "#22301f" }],
+		})
+		await env.ctx.applyFamily("qing-ci")
+		env.ctx.applyScheme(0)
+		const before = [...env.store.entries()].map(([k, v]) => [k, { ...v }])
+		// Serialise the reader themes: vm-realm arrays/objects have foreign prototypes.
+		const themesBefore = JSON.stringify(env.state.themes)
+		env.ctx.shutdown({ id: "yaobian@zotero", version: "0.4.2" }, reason)
+		env.ctx.uninstall({ id: "yaobian@zotero", version: "0.4.2" }, reason)
+		assert.deepEqual([...env.store.entries()], before, "prefs changed on lifecycle reason " + reason)
+		assert.equal(JSON.stringify(env.state.themes), themesBefore, "reader themes changed on lifecycle reason " + reason)
+		assert.equal(val(env, FAMILY), "qing-ci")
+		assert.equal(val(env, P_TOOLBAR), 0)
+		assert.equal(val(env, P_LIGHT), LIGHT_ID)
+		assert.equal(val(env, P_DARK), DARK_ID)
+		assert.equal(val(env, S_TOOLBAR), "int:1")
+		assert.equal(val(env, S_LIGHT), "string:solarized-light")
+		assert.equal(val(env, S_DARK), "string:solarized-dark")
+	}
 })
 
 test("hand-made reader themes survive the hand-back", async () => {
