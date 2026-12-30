@@ -8,6 +8,7 @@
   <a href="https://github.com/Sum-su/yaobian-zotero/releases"><img src="https://img.shields.io/github/v/release/Sum-su/yaobian-zotero?color=7BA898&label=release" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7BA898" alt="License"></a>
   <img src="https://img.shields.io/badge/Zotero-7.0--11.x-7BA898" alt="Zotero 7.0–11.x">
+  <a href="https://zoteroplugins.org/p/yaobian-zotero"><img src="https://zoteroplugins.org/badge/yaobian-zotero.svg" alt="Zotero Plugins grade"></a>
 </p>
 
 <p align="center">
