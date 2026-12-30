@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "窑变",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "37 套配色家族（含高对比度），并在本机通过 MCP 让 AI 帮你设计、校验、保存和微调自定义配色；默认关闭，模型与密钥由你的客户端提供。",
   "author": "Sum-su",
   "homepage_url": "https://github.com/Sum-su/yaobian-zotero",

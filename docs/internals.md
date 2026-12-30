@@ -97,7 +97,7 @@ chrome-document-global-created -> chrome://zotero/content/preferences/preference
 
 深色的**选中底色不跟强调色相同**，由 `select` 单独给 `#005EA6`，选中行的前景由 `onSelect` 给 `#FFFFFF`。原因是 Zotero 11 在选中且聚焦的文献行与集合行上自己会切到白色的原生图标；若照旧用亮琥珀作底，即使把文字改成黑色，白图标仍然几乎不可见。深蓝 `#005EA6` 上白字与白图标约 6.66:1，和纯黑纸面约 3.15:1，选中范围仍看得出来。最初候选 `#005B9F` 的精确比值是 2.997:1，略低于 3:1 的选中边界门槛，已换色。浅色 `select` 仍是 `#0033B3`、`onSelect` 白，约 9.9:1。`onSelect` 缺省为 `foreground`，普通家族保留半透明釉色选中与各自主文字色；高对比度显式指定 `onAccent`、`onSelect`、`azure`、`quaternary`、`quinary`、`stripe`，深色的 `azure` 与强调色同为琥珀。
 
-这些是**指定前景/背景对的 WCAG 相对亮度比**，不是对整个界面所有像素的认证：高对比度下主文在纸底上为 21:1，次级与三级文字均 ≥7:1；强调填充上的文字约 14.9:1（深色琥珀配黑字）/ 9.9:1（浅色深蓝配白字）；实心选中行的白字与白图标约 6.66:1（深色 `#005EA6`）/ 9.88:1（浅色 `#0033B3`），选中底与纸面的边界分别约 3.15:1 / 9.88:1。壁纸与不透明度会叠上图片和半透明表面，不在这些数值的保证范围内。`tests/high-contrast.test.mjs` 对角色值、派生变量、两种模式生成的 CSS、选中前景与底色做了数值与字符串断言，也检查生成的样式没有覆盖原生图标；改色板时先把目标写进测试。
+这些是**指定前景/背景对的 WCAG 相对亮度比**，不是对整个界面所有像素的认证：高对比度下主文在纸底上为 21:1，次级与三级文字均 ≥7:1；强调填充上的文字约 14.9:1（深色琥珀配黑字）/ 9.9:1（浅色深蓝配白字）；实心选中行的白字与白图标约 6.66:1（深色 `#005EA6`）/ 9.88:1（浅色 `#0033B3`），选中底与纸面的边界分别约 3.15:1 / 9.88:1。壁纸与不透明度会叠上图片和半透明表面，不在这些数值的保证范围内。`tests/high-contrast.test.mjs` 对角色值、派生变量、两种模式生成的 CSS、选中前景与底色做了数值与字符串断言，也检查生成的样式没有覆盖原生图标（0.6.1 起先精确剔除标题栏兼容胶囊自己的规则，再检查其余样式）；改色板时先把目标写进测试。
 
 ## Zotero 11：虚拟列表的前景、斑马纹与原生图标
 
@@ -109,11 +109,25 @@ chrome-document-global-created -> chrome://zotero/content/preferences/preference
 
 **教训：原生图标保持 Zotero 自己的绘制，不要重涂，更不能把 `white/` 资源当遮罩。** Zotero 11 的原生文献类型图标不是单层图：例如 `item-type/16` 下的 `dark`、`light` 资源本身就是白轮廓加彩色细节的多级透明叠加。Zotero 的样式用多层 `background: image-set(...)` 为每行同时声明亮、暗、选中等图层，再由状态规则选择显示哪一层；集合侧栏的静态图标同理，选中且聚焦的行会自己切到 `white/` 版本。插件只需要决定行的底色和文字色，白色图标出现在选中的深蓝底上就适合阅读。
 
-0.5.0 的开发预览曾走过一条错路：直接给原来的 `background-color` 上墨，会盖住这些彩色多色图标，于是又把 `item-type/16/white/*.svg` 和 `collection-tree/16/white/*.svg` 当作 alpha mask，写了 `nativeIconCSS()`、`YB_TYPE_ICONS`（51 个文献类型）、`YB_COLLECTION_ICONS`（15 个静态集合图标），并清掉原生 `background-image` 后加 `mask` / `-webkit-mask` 与 `--yb-icon`。在运行中的 Zotero 11.0 上，这些元素的 computed `maskImage` 确实指向了正确的 `white/` URL，图标资源也能单独解码，但真实书库每一行的图标却变成了实心小色块——把原生多层 `image-set` 背景清掉后，遮罩没有呈现轮廓，反而把底层填色整个露了出来。这是普通家族也会中招的回归，由用户截图发现。**该方案已整体删除，不留开关、不留降级分支**：样式表不写 `.icon-item-type`、`.icon-css`、`mask`、`--yb-icon`，也不设原生图标的 `background-image`、`color`、`fill` 或 `stroke`。普通家族与高对比度都保留 Zotero 自己的彩色／白色状态图层；只有壁纸原有规则仍可对玻璃表面设置 `background-image: none`。
+0.5.0 的开发预览曾走过一条错路：直接给原来的 `background-color` 上墨，会盖住这些彩色多色图标，于是又把 `item-type/16/white/*.svg` 和 `collection-tree/16/white/*.svg` 当作 alpha mask，写了 `nativeIconCSS()`、`YB_TYPE_ICONS`（51 个文献类型）、`YB_COLLECTION_ICONS`（15 个静态集合图标），并清掉原生 `background-image` 后加 `mask` / `-webkit-mask` 与 `--yb-icon`。在运行中的 Zotero 11.0 上，这些元素的 computed `maskImage` 确实指向了正确的 `white/` URL，图标资源也能单独解码，但真实书库每一行的图标却变成了实心小色块——把原生多层 `image-set` 背景清掉后，遮罩没有呈现轮廓，反而把底层填色整个露了出来。这是普通家族也会中招的回归，由用户截图发现。**该方案已整体删除，不留开关、不留降级分支**：样式表不写 `.icon-item-type`、`.icon-css`、`--yb-icon`，也不给原生图标设 `mask`、`background-image`、`color`、`fill` 或 `stroke`。普通家族与高对比度都保留 Zotero 自己的彩色／白色状态图层。0.6.1 的唯一例外是下方标题栏兼容胶囊：它只给自己的 `::before` 显式写 `mask: none` 和自有的实心 SVG，完全不选原生图标；壁纸原有规则仍可对玻璃表面设置 `background-image: none`。
 
 删除后真机复核（Zotero 11.0）读取到的是原生图层而非遮罩：青瓷浅色的选中行，`.icon-item-type` 的 `background-image` 是包含 `item-type/16/light/journal-article.svg` 与 `item-type/16/white/journal-article.svg` 等层的 `image-set`，普通行是 `note.svg` 的原生多层，集合图标是 `collection-tree/16/library.svg` 的 light/white/dark 层；`backgroundColor` 为全透明，`maskImage` 和 `webkitMaskImage` 都是 `none`，插件样式里无任何图标选择器或 mask。高对比度浅／深色与普通青瓷切回后均如此。
 
-`tests/high-contrast.test.mjs` 现在用负向回归守住这条边界：对多个 Zotero 版本（11.0、10.0.8、7.0、空）、普通与高对比度、有／无壁纸生成的 `chromeCSS`，不得含 `item-type/16`、`collection-tree/16`、`data-item-type`、`.icon-item-type`、`.icon-css`、mask 属性或 `--yb-icon`；无壁纸时不得出现 `background-image`。同时保留对原生图标之外的修复断言：根 `color`、斑马纹变量、选中行的背景与前景。真机验收既读 Gecko 计算出的根色、行底色／文字色，也要读原生图标的 `backgroundColor`、`backgroundImage` 与 `maskImage`，不能只凭自己生成的 CSS 字符串或某个遮罩属性存在就判定视觉正确。
+`tests/high-contrast.test.mjs` 现在用负向回归守住这条边界：对多个 Zotero 版本（11.0、10.0.8、7.0、空）、普通与高对比度、有／无壁纸生成的 `chromeCSS`，先确认包含当前家族的 `toggleButtonCSS(family)` 并原样剔除，再把剩余规则作为原生图标守卫的对象：不得含 `item-type/16`、`collection-tree/16`、`data-item-type`、`.icon-item-type`、`.icon-css`、非 `none` 的 mask 或 `--yb-icon`；无壁纸的剩余规则不得出现 `background-image`，有壁纸时只允许显式的 `background-image: none !important` 重置。同时保留对原生图标之外的修复断言：根 `color`、斑马纹变量、选中行的背景与前景。真机验收既读 Gecko 计算出的根色、行底色／文字色，也要读原生图标的 `backgroundColor`、`backgroundImage` 与 `maskImage`，不能只凭自己生成的 CSS 字符串或某个遮罩属性存在就判定视觉正确。
+
+## Zotero Style 的标题栏深浅按钮：0.6.1 的兼容胶囊
+
+**是谁在黑块里。** 用户看到的不是 Zotero 的原生红 Z 图标，而是第三方插件 Zotero Style（`zoterostyle@polygon.org`，实测 6.1.14）加在 `#zotero-title-bar` 里的 `button#dark-light-button`，位于 `.tab-bar-inner-container` 第一项、「我的文库」固定标签左边。它的 `data-scheme` 表示点击后将切到的目标：浅色时为 `dark`、提示「切换到深色」，深色时为 `light`、提示「切换到浅色」。原生 `.titlebar-icon` 仍是 `chrome://zotero/skin/z.svg` 的红 Z，不受影响。
+
+**根因是第三方掩模没有呈现轮廓，不是窑变的配色。** 该插件给 `#dark-light-button::before` 设了 18×18 的 `background: currentcolor`，再用 `mask: url(icons/dark.svg)`（亮色态是 `light.svg`）想抠出月牙／太阳。在 Zotero 11.0 的 Gecko 上，计算样式里 `mask-image` 仍指向正确的资源 URL，资源也可取得；但真实窗口的 18×18 像素全部被填成一种前景色，没有任何线条，外形只剩整块实心色。青瓷下它是 `--fill-secondary` 的暗绿 `#5F736D`；在真机临时禁用 `#yaobian-chrome` 后仍是一整块 Zotero 默认前景色 `rgba(0,0,0,.55)`，恢复样式后重现。因此没有用改调色板、把颜色调浅或隐藏按钮来掩盖问题。
+
+**0.6.1 的做法（只做外观兼容，不接管点击）。** `toggleButtonCSS(family)` 由 `chromeCSS()` 追加在主窗口样式末尾，设置页的 `prefsCSS()` 不含它；所有选择器都限定在 `#main-window #dark-light-button` 及其伪类／伪元素上。不改第三方插件包或 CSS，不改按钮的 `data-scheme`、`title`、`aria-label`，也不另加监听器：点击、切换主题和原有键盘行为仍走 Zotero Style 自己的逻辑。
+
+- **不再用 mask 画图标。** 按钮 `::before` 显式 `mask: none`、`-webkit-mask: none`，改用 `buttonIcon()` 生成的两枚自包含实心 SVG（data URI 直接写确定的墨色，不依赖 `currentColor` 或外部资源）：`data-scheme="dark"`（将切到深色）显示月牙，`[data-scheme="light"]`（将切回浅色）显示太阳。`::after` 同步写「深色」／「浅色」，而不是只靠图标让人猜。月牙是闭合实心路径，太阳是实心圆加八条圆头光芒；图标与动作文字用同一个墨色。
+- **底色与墨色成对取。** 胶囊底色固定用当前家族的不透明 `--yb-accent`（壁纸时也不透底），文字和图标用 `buttonInk(role)`：显式 `onAccent` 对强调底达到 4.5:1 就优先用它；否则从 `foreground`／`background` 中选对强调底达标且对比最高者；都达不到时按相对亮度阈值回退纯黑或纯白；畸色输入也返回合法的墨色。亮暗两态各自把 ink、月牙、太阳写入 `--yb-dl-ink`、`--yb-dl-moon`、`--yb-dl-sun`，暗态只在 `@media (prefers-color-scheme: dark)` 覆盖这三个变量。青瓷两态都是强调色 `#7BA898` 配深墨 `#2C3635`（约 4.68:1），不是白字；高对比度浅色是 `#0033B3` 深蓝底白字（9.88:1），深色是 `#FFD60A` 琥珀底黑字（14.88:1）。
+- **形状与状态。** 圆角 `999px`、高 28px、左右内边距 10px、图标与文字间距 5px、600 字重 12px 单行文字，`inline-flex` 把图标和标签放在同一基线中心；宽度随文案自适应，仍嵌在原来的标题栏位置，不改红 Z、「我的文库」标签或工具栏。悬停保持原来的底色与墨色（避免换色破坏算好的对比度），只加同色半透明光环和轻微阴影；按下回落 1px 并加内阴影；`:focus-visible` 用对标题栏可见的家族 `--yb-ink` 画 2px 外环、偏移 2px，而不是可能和深色标题栏融在一起的按钮内部墨色；`prefers-reduced-motion: reduce` 时取消过渡。
+
+**测试与真机证据。** `tests/titlebar-toggle.test.mjs` 新增 9 项，以独立 WCAG 函数复算全 37 套家族两种模式的按钮配色（最弱是阳皮纸浅色 `#FFFFFF` on `#A3682C`，4.59:1），并验算作用域、布局、两态图标与文案的对应、内嵌 SVG 的自包含性与墨色、自定义主题的优先／回退／兜底、各种伪类状态和主窗接线；`tests/high-contrast.test.mjs` 同步精确放行该块，仍守其余原生图标。全套 74 项通过。真机在 Zotero 11.0（隔离的合成演示库）装上第三方 Zotero Style 6.1.14 和现成候选包后检查：青瓷浅色是淡青标题栏上的青绿胶囊、深墨月牙和「深色」，深色是深青标题栏上同色胶囊、深墨太阳和「浅色」，均目视清楚；高对比度浅／深同样可辨。真实调用 `btn.click()` 时高对比度从浅色 `scheme=1`（蓝底月牙「深色」）切到深色 `scheme=0`（琥珀底黑墨太阳「浅色」），根背景同步变黑，再次点击回到浅色；青瓷也实际从深色切回浅色。键盘以 `focusVisible` 聚焦青瓷深色按钮时，外环实测为标题栏墨色 `rgb(230,239,236)`、实线 2px、偏移 2px，失焦后消失，底色文字不变。悬停与按下的几何效果由专项 CSS 断言覆盖，没有伪称真机鼠标实测；原生剪贴板、文献数据或第三方插件包均未为这项测试改动。
 
 ## AI 配色（MCP）：本机接口、纯引擎与单一渲染器
 

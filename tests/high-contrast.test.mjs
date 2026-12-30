@@ -344,14 +344,21 @@ test("native icons are left to Zotero: no masks or background repaint in any the
 		const env = makeEnv(version)
 		for (const family of [hc, families[0]]) {
 			for (const css of [env.ctx.chromeCSS(family, null), env.ctx.chromeCSS(family, { opacity: 30 })]) {
-				assert.doesNotMatch(css, /item-type\/16|collection-tree\/16|data-item-type|\.icon-item-type|\.icon-css/, "must not target Zotero native icon elements")
-				assert.doesNotMatch(css, /(^|[;{\s])(-webkit-)?mask(-[a-z]+)?\s*:/, "must not mask native artwork")
-				assert.doesNotMatch(css, /background-color\s*:\s*var\(--yb-icon\)/, "must not paint over native icon layers")
-				if (!css.includes("#yaobian-wallpaper")) {
-					assert.doesNotMatch(css, /background-image\s*:/, "without a wallpaper the plugin emits no background images at all")
-				}
-				assert.doesNotMatch(css, /--yb-icon/, "no dead icon paint variable")
-				assert.match(css, /background-color: var\(--yb-select\) !important;\n\tcolor: var\(--yb-on-select\) !important;/, "only row fill and text colour are set")
+				// The only artwork the plugin paints for itself is the title-bar toggle
+				// compatibility capsule (see titlebar-toggle.test.mjs). Its rules are
+				// scoped to #main-window #dark-light-button; remove that exact block and
+				// keep the native-icon guard strict for every other rule. In particular
+				// the toggle turns the third party mask OFF and never masks stock art.
+				const own = env.ctx.toggleButtonCSS(family)
+				assert.ok(css.includes(own), "chrome CSS carries the scoped toggle block")
+				const rest = css.replace(own, "")
+				assert.doesNotMatch(rest, /item-type\/16|collection-tree\/16|data-item-type|\.icon-item-type|\.icon-css/, "must not target Zotero native icon elements")
+				assert.doesNotMatch(rest, /(^|[;{\s])(-webkit-)?mask(-[a-z]+)?\s*:/, "must not mask native artwork")
+				assert.doesNotMatch(rest, /background-color\s*:\s*var\(--yb-icon\)/, "must not paint over native icon layers")
+				// Wallpaper mode explicitly resets some native controls with `background-image: none`; only that reset is allowed here.
+				assert.doesNotMatch(rest, /background-image\s*:(?!\s*none\s*!important;)/, "outside the toggle, the plugin paints no background images of its own")
+				assert.doesNotMatch(rest, /--yb-icon/, "no dead icon paint variable")
+				assert.match(rest, /background-color: var\(--yb-select\) !important;\n\tcolor: var\(--yb-on-select\) !important;/, "only row fill and text colour are set")
 			}
 			assert.doesNotMatch(env.ctx.prefsCSS(family), /\.icon-item-type|item-type\/16|(^|[;{\s])(-webkit-)?mask\s*:/)
 		}

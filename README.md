@@ -55,6 +55,20 @@
 
 **所有改动都是热生效的**——换家族、切深浅、拖透明度，都不用重启 Zotero，已经打开的阅读器也会当场跟着变。
 
+### 标题栏的深浅按钮
+
+如果你装了 **Zotero Style**，标题栏「我的文库」左边会有它添加的深浅切换按钮。在 Zotero 11 里，旧版在这里只显示成一块没有图案的暗色矩形。从 **0.6.1** 起，窑变保留这个按钮原有的点击功能和提示文字，只把外观换成跟随当前主题配色的圆角胶囊：
+
+- **要切到深色时**显示实心月牙和「深色」；**要切回浅色时**显示实心太阳和「浅色」。图标和文字用同一种墨色，底色取当前家族的强调色：青瓷是青绿底配深墨；高对比度浅色是深蓝底白字，深色是琥珀底黑字。
+- 悬停有同色光环与轻抬升，按下会微微回落，用键盘聚焦时有清晰的外圈；系统要求减少动效时不做过渡。37 套内置家族和自定义主题的浅深两态都按按钮底色实际计算可读墨色，文字与图标的对比度全部不低于 4.5:1。
+- 只改这个按钮及其图标与文字。没有修改 Zotero Style 的文件，没有重绘任何 Zotero 原生图标，也不读写文献库；没装 Zotero Style 时没有这个按钮，自然也不会多画什么。
+
+<p align="center">
+  <a href="docs/images/titlebar-toggle.png"><img src="docs/images/titlebar-toggle.png" width="960" alt="真实 Zotero 11.0 标题栏对照：青瓷浅色是青绿胶囊配深墨月牙和「深色」，青瓷深色是同样的青绿胶囊配深墨太阳和「浅色」"></a>
+</p>
+
+<sub>真实 Zotero 11.0 + Zotero Style：左侧「青瓷」浅色，右侧「青瓷」深色。月牙表示点了会切到深色，太阳表示点了会切回浅色；底色是青瓷的强调色，图标与文字自动选在它上面可读的深墨。（隔离的虚构演示资料库；标题栏其余部分与工具栏保持原样。）</sub>
+
 ### 关于壁纸
 
 透明度一个滑块同时控制两件事：界面整体的透明程度，和工具栏上那层模糊的强度（30% 对应 4px）。数值越高图越清楚，但文字也越难读。
@@ -228,18 +242,19 @@ python build.py
 
 会先用 `src/gen_themes.py` 重新生成 `src/themes.js`，再把 `src/` 打成 `yaobian.xpi`。产物在旁边，安装方式同上。
 
-改过源码之后可以跑下面五套测试，都不需要打开 Zotero：
+改过源码之后可以跑下面六套测试，都不需要打开 Zotero：
 
 ```bash
 node --check src/bootstrap.js
 node tests/restore.test.mjs
 node tests/high-contrast.test.mjs
+node tests/titlebar-toggle.test.mjs
 node tests/custom-themes.test.mjs
 node tests/mcp.test.mjs
 node tests/bootstrap-mcp.test.mjs
 ```
 
-第一套把 `bootstrap.js` 装进 `vm`，用假的 `Zotero` 偏好与阅读器模拟启用、禁用、退出、卸载、升级/降级几条生命周期；第二套校验 37 套家族的数据、高对比度的对比度目标、两套色板与选中态的样式声明，并确认生成的样式没有遮罩或重绘 Zotero 原生图标；`custom-themes` 测纯配色/存储引擎（色值、WCAG 门槛、修订与回退、删除清理、损坏库处理）；`mcp` 测 JSON-RPC、握手、工具目录与错误封装；`bootstrap-mcp` 把三个运行模块一起装进 `vm`，用假的本机服务器、文件系统和窗口测鉴权、Origin/Host/大小限制、十工具、真实写文件顺序、热刷新、动态菜单/面板、失败回滚、禁用与卸载边界。要体验真实 Zotero 的 HTTP 端点、渲染和面板，仍需按上面安装到 Zotero 中。
+第一套把 `bootstrap.js` 装进 `vm`，用假的 `Zotero` 偏好与阅读器模拟启用、禁用、退出、卸载、升级/降级几条生命周期；第二套校验 37 套家族的数据、高对比度的对比度目标、两套色板与选中态的样式声明，并确认除精确放行的标题栏胶囊块外，生成的样式没有遮罩或重绘 Zotero 原生图标；`titlebar-toggle` 单独校验这个胶囊的作用域、月牙与太阳的对应关系、两套内嵌 SVG、37 套家族的深浅两态按钮墨色对强调底的实际 WCAG 对比度（全部 ≥4.5:1），以及悬停/按下/焦点/减少动效规则；`custom-themes` 测纯配色/存储引擎（色值、WCAG 门槛、修订与回退、删除清理、损坏库处理）；`mcp` 测 JSON-RPC、握手、工具目录与错误封装；`bootstrap-mcp` 把三个运行模块一起装进 `vm`，用假的本机服务器、文件系统和窗口测鉴权、Origin/Host/大小限制、十工具、真实写文件顺序、热刷新、动态菜单/面板、失败回滚、禁用与卸载边界。要体验真实 Zotero 的 HTTP 端点、渲染和面板，仍需按上面安装到 Zotero 中。
 
 开发笔记（Zotero 偏好面板的加载细节、第二个 chrome 窗口、XUL 的各种坑）在 **[docs/internals.md](docs/internals.md)**。
 
@@ -259,12 +274,13 @@ node tests/bootstrap-mcp.test.mjs
 | `updates.json` | Zotero 拉取的更新清单，仓库根目录，**不打包进 xpi** |
 | `build.py` | 构建脚本 |
 | `tests/restore.test.mjs` | 生命周期测试：禁用 / 退出 / 卸载 / 升级降级时偏好怎么交还或保留 |
-| `tests/high-contrast.test.mjs` | 高对比度的对比度目标、色板变量、选中态，以及原生图标不被覆盖的回归检查 |
+| `tests/high-contrast.test.mjs` | 高对比度的对比度目标、色板变量、选中态，以及原生图标不被覆盖的回归检查（只剔除精确匹配的标题栏胶囊块） |
+| `tests/titlebar-toggle.test.mjs` | Zotero Style 标题栏深浅按钮的兼容胶囊：作用域、动作文字与月牙/太阳、自包含 SVG、全家族对比度、悬停/按下/焦点/减少动效与主窗接线 |
 | `tests/custom-themes.test.mjs` | 配色引擎：默认值/混色、WCAG 阻断与提示、修订历史、并发冲突、回退、删除与历史清理、存储解析 |
 | `tests/mcp.test.mjs` | MCP 协议握手、通知、ping、工具列表/schema、工具调用、未知方法与错误路径 |
 | `tests/bootstrap-mcp.test.mjs` | 运行整合：令牌鉴权、Origin/Host/体积检查、十工具调用、原子写失败、动态菜单/设置面板、热刷新和卸载边界 |
 | `docs/pane.png` | README 顶部的真实设置面板截图（Zotero 11.0，MCP 开启，正在使用自定义主题「暖米护眼」浅色） |
-| `docs/images/*.png` | 教程截图：真实书库与设置窗口、暖米护眼的浅深效果、高对比度；`mcp-*.png` 与 `custom-themes.png` 带说明用的编号标注 |
+| `docs/images/*.png` | 教程截图：真实书库与设置窗口、暖米护眼的浅深效果、高对比度、标题栏深浅胶囊的浅深对照；`mcp-*.png` 与 `custom-themes.png` 带说明用的编号标注 |
 
 `updates.json` 是清单里 `update_url` 指向的文件。它由手工维护、位于 `src/` 之外，所以 `build.py` 不会把它打进 xpi，改它也不会影响它自己声明的 `update_hash`。每次发版要同步更新其中的 `update_link` 和 `update_hash`。
 

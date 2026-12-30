@@ -1096,6 +1096,178 @@ function paletteBlock(family, wp, selector) {
 	);
 }
 
+/* --------------------------------------------------- title-bar toggle */
+
+/* 标题栏的深浅按钮来自 Zotero Style，不属于 Zotero 的原生工具条。它把线稿
+ * SVG 的 currentColor 交给 CSS mask，在 Zotero 11 的 Gecko 里形状画不出来，
+ * 只剩一个用 currentColor 填满的圆，看起来就是块没有含义的色方块。
+ *
+ * 不修改第三方插件，也不动 Zotero 的原生图标：只给这个按钮换一套自己绘制
+ * 的实色图标（月牙=切到深色，太阳=切到浅色），把圆点改成带动作文字的胶囊。
+ * 按钮本体、data-scheme、点击事件和 title/aria-label 都留给 Zotero Style。
+ * 图标用内嵌 SVG 背景绘制，并把原来的 mask 明确关掉，不再依赖它能否加载。
+ * 底色用当前家族的 accent；文字与图标选一个在该 accent 上真实可读的墨色
+ * （自定义/高对比度家族优先用作者配好的 onAccent）。胶囊的底色不随 hover
+ * 改变，所以所有状态都保留同一对通过 AA 校验的底色与前景。 */
+const YB_TOGGLE_SELECTOR = "#main-window #dark-light-button";
+
+function hexLuminance(hex) {
+	let m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
+	if (!m) {
+		return null;
+	}
+	let channels = [m[1], m[2], m[3]].map(function (part) {
+		let c = parseInt(part, 16) / 255;
+		return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	});
+	return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastOn(hex, other) {
+	let a = hexLuminance(hex);
+	let b = hexLuminance(other);
+	if (a === null || b === null) {
+		return 0;
+	}
+	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function buttonInk(role) {
+	// 作者明确给了 onAccent 就用它（高对比度的深蓝配白、琥珀配黑；自定义
+	// 家族也经过同一门槛校验）。没有时先从家族自己的墨色/纸色里选，保留
+	// 配色气质；都不够 4.5:1 才退回对比最高的纯黑或纯白。
+	let explicit = role.onAccent && contrastOn(role.accent, role.onAccent) >= 4.5;
+	if (explicit) {
+		return role.onAccent.toUpperCase();
+	}
+	let themed = [role.foreground, role.background].filter(function (c) {
+		return contrastOn(role.accent, c) >= 4.5;
+	}).sort(function (a, b) {
+		return contrastOn(role.accent, b) - contrastOn(role.accent, a);
+	});
+	if (themed.length) {
+		return themed[0].toUpperCase();
+	}
+	let l = hexLuminance(role.accent);
+	return l !== null && l > 0.179 ? "#000000" : "#FFFFFF";
+}
+
+function buttonIcon(kind, ink) {
+	let art;
+	if (kind === "moon") {
+		art = "<path fill='" + ink + "' d='M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z'/>";
+	} else {
+		// 自绘的实心太阳与八道圆头光芒；16px 下轮廓仍然清楚。
+		art = "<circle cx='8' cy='8' r='2.9' fill='" + ink + "'/><g stroke='" + ink + "' stroke-width='1.55' stroke-linecap='round'><path d='M8 1.35v1.55M8 13.1v1.55M1.35 8h1.55M13.1 8h1.55M3.29 3.29l1.1 1.1M11.61 11.61l1.1 1.1M12.71 3.29l-1.1 1.1M4.39 11.61l-1.1 1.1'/></g>";
+	}
+	let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>" + art + "</svg>";
+	return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+
+function toggleButtonCSS(family) {
+	if (!family || !family.light || !family.dark) {
+		return "";
+	}
+	let vars = function (role) {
+		let ink = buttonInk(role);
+		return "\t--yb-dl-ink: " + ink + ";\n" +
+			"\t--yb-dl-moon: " + buttonIcon("moon", ink) + ";\n" +
+			"\t--yb-dl-sun: " + buttonIcon("sun", ink) + ";\n";
+	};
+	let s = YB_TOGGLE_SELECTOR;
+	return (
+		"/* 标题栏深浅切换（兼容 Zotero Style）：主题色胶囊 + 实色月牙/太阳 + 动作文字 */\n" +
+		s + " {\n" +
+		vars(family.light) +
+		"\tbox-sizing: border-box !important;\n" +
+		"\tdisplay: inline-flex !important;\n" +
+		"\talign-items: center !important;\n" +
+		"\tjustify-content: center !important;\n" +
+		"\tgap: 5px !important;\n" +
+		"\tflex: 0 0 auto !important;\n" +
+		"\twidth: auto !important;\n" +
+		"\tmin-width: 0 !important;\n" +
+		"\theight: 28px !important;\n" +
+		"\tmax-height: none !important;\n" +
+		"\tmargin: 0 10px 0 5px !important;\n" +
+		"\tpadding: 0 10px !important;\n" +
+		"\tborder: 0 !important;\n" +
+		"\tborder-radius: 999px !important;\n" +
+		"\tappearance: none !important;\n" +
+		"\tbackground-color: var(--yb-accent) !important;\n" +
+		"\tbackground-image: none !important;\n" +
+		"\tcolor: var(--yb-dl-ink) !important;\n" +
+		"\tfont-family: inherit !important;\n" +
+		"\tfont-size: 12px !important;\n" +
+		"\tfont-style: normal !important;\n" +
+		"\tfont-weight: 600 !important;\n" +
+		"\tline-height: 1 !important;\n" +
+		"\tletter-spacing: 0.04em !important;\n" +
+		"\twhite-space: nowrap !important;\n" +
+		"\tcursor: pointer !important;\n" +
+		"\tpointer-events: auto !important;\n" +
+		"\tbox-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;\n" +
+		"\ttransition: box-shadow 160ms ease, transform 120ms ease !important;\n" +
+		"}\n" +
+		"@media (prefers-color-scheme: dark) {\n" +
+		s + " {\n" + vars(family.dark) + "}\n}\n" +
+		// ::before 是图标。只在这个按钮上把第三方失效的 mask 关掉，换成自己的
+		// 背景图；data-scheme 是"点击后切到哪一种"，所以 dark 显示月牙（去深色），
+		// light 显示太阳（去浅色）。
+		s + "::before {\n" +
+		"\tdisplay: block !important;\n" +
+		"\tflex: 0 0 16px !important;\n" +
+		"\tbox-sizing: border-box !important;\n" +
+		"\twidth: 16px !important;\n" +
+		"\theight: 16px !important;\n" +
+		"\tmargin: 0 !important;\n" +
+		"\tpadding: 0 !important;\n" +
+		"\tcontent: \"\" !important;\n" +
+		"\tbackground-color: transparent !important;\n" +
+		"\tbackground-image: var(--yb-dl-moon) !important;\n" +
+		"\tbackground-position: center !important;\n" +
+		"\tbackground-repeat: no-repeat !important;\n" +
+		"\tbackground-size: 16px 16px !important;\n" +
+		"\topacity: 1 !important;\n" +
+		"\t-webkit-mask: none !important;\n" +
+		"\tmask: none !important;\n" +
+		"}\n" +
+		s + "[data-scheme=\"light\"]::before {\n" +
+		"\tbackground-image: var(--yb-dl-sun) !important;\n}\n" +
+		// ::after 只显示动作，不含完整标题；读屏仍读原按钮的 aria-label/title。
+		s + "::after {\n" +
+		"\tdisplay: block !important;\n" +
+		"\tcontent: \"深色\" !important;\n" +
+		"\tcolor: inherit !important;\n" +
+		"\tfont: inherit !important;\n" +
+		"\tline-height: 1 !important;\n" +
+		"\tletter-spacing: inherit !important;\n" +
+		"\twhite-space: nowrap !important;\n" +
+		"}\n" +
+		s + "[data-scheme=\"light\"]::after {\n" +
+		"\tcontent: \"浅色\" !important;\n}\n" +
+		// 悬停/按下用光环、抬升与回弹反馈，不再像原生插件那样把底色换成另一档。
+		s + ":hover {\n" +
+		"\tbackground-color: var(--yb-accent) !important;\n" +
+		"\tcolor: var(--yb-dl-ink) !important;\n" +
+		"\tbox-shadow: 0 0 0 2px color-mix(in srgb, var(--yb-accent) 50%, transparent), 0 2px 4px rgba(0, 0, 0, 0.24) !important;\n" +
+		"}\n" +
+		s + ":active {\n" +
+		"\ttransform: translateY(1px) !important;\n" +
+		"\tbox-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 2px rgba(0, 0, 0, 0.18) !important;\n" +
+		"}\n" +
+		// 键盘焦点：用家族在标题栏上的墨色画外环（不是按钮内部的字色，
+		// 深色青瓷的按钮字是深墨，外环若也用它就会在深标题栏上看不见）。
+		s + ":focus-visible {\n" +
+		"\toutline: 2px solid var(--yb-ink) !important;\n" +
+		"\toutline-offset: 2px !important;\n" +
+		"}\n" +
+		"@media (prefers-reduced-motion: reduce) {\n" +
+		s + " {\n\t\ttransition: none !important;\n\t}\n" +
+		"}\n"
+	);
+}
+
 function cssHeader(family, wp) {
 	let header =
 		"/* 窑变 · " + family.name + (wp ? " + 壁纸 " + wp.opacity + "%" : "") +
@@ -1125,6 +1297,8 @@ function chromeCSS(family, wp) {
 		// 原生图标（文献类型、集合状态、展开箭头）保持 Zotero 自己的绘制，
 		// 不写 mask/background-image/color 覆盖：Zotero 11 已按主题与选中态
 		// 自己切换预着色图层。这里只决定行底与文字色。
+		// 兼容按钮只作用于第三方标题栏控件，不会给任何原生图标加蒙版。
+		toggleButtonCSS(family) +
 		(wp ? wallpaperCSS(wp) : "")
 	);
 }
