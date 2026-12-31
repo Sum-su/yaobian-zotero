@@ -15,7 +15,7 @@
 
 <p align="center">
   给 Zotero 的 37 套配色家族主题<br>
-  36 套从 VS Code 版投影，另有一套以纯黑白为底的高对比度主题<br>
+  36 套从 [VS Code 版](https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme) 投影，另有一套以纯黑白为底的高对比度主题<br>
   阅读器和书库界面一起换色，支持深浅切换、背景图片与毛玻璃<br>
   还可以让已连接的 AI 通过本机 MCP 帮你设计、校验、保存和微调自定义配色
 </p>
@@ -29,6 +29,24 @@
 3. 按提示重启 Zotero。
 
 之后插件会自己检查更新（依据本仓库的 [`updates.json`](updates.json)），不用再手动下载。目前支持 Zotero 7.0 至 11.x。
+
+## 同一作者的另外两个项目
+
+窑变也有编辑器里的配色，以及给爱折腾自动化的进阶工具。下面两个项目彼此独立，按需选用；**它们都不是安装或使用窑变的依赖。**
+
+### 窑变 for VS Code —— 写代码、写论文，也延续同一窑色
+
+如果你每天在 VS Code 里写代码、记笔记或写论文，可以把同一套审美带到编辑器里。同一作者的 [窑变 for VS Code](https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme) 把青瓷、长安、莫奈等 **36 套色系**做成了 **72 套完整的编辑器配色主题**，每套色系都有相配的浅色与深色。Zotero 版前 36 套内置家族正是从这些调色板投影而来：在两边选同一个家族，编辑器与文献库就能延续同一种色调（两边各自选主题，不会自动联动）。
+
+- **安装**：在 VS Code 扩展视图搜索 **窑变**，或在终端运行 `code --install-extension tombliboo0226.yaobian-theme`；装好后按 `Ctrl+K Ctrl+T`，选「青瓷（浅）」「青瓷（深）」或其他家族即可。当前扩展版本为 0.3.2，支持 VS Code 1.60 及以上。
+- **它是什么**：一个纯配色主题扩展，覆盖工作台颜色、TextMate 语法高亮与语义高亮，不需要运行 Zotero。壁纸、毛玻璃、AI 自定义配色和 MCP 属于 Zotero 版；想自己重配色或看全部家族，请到 [GitHub 源码与文档](https://github.com/Sum-su/yaobian-theme) 和 [Releases](https://github.com/Sum-su/yaobian-theme/releases) 查看。
+
+### Zotero JS Bridge —— 用脚本打理文献库的进阶搭档
+
+[Zotero JS Bridge](https://github.com/Sum-su/zotero-js-bridge) 是同一作者面向进阶用户的 Zotero 自动化插件。它让终端脚本或 Python 程序直接调用运行中的 Zotero：复用 Zotero 自己的 `127.0.0.1:23119` 本地服务注册九个 HTTP 端点，并提供可选的 Python 客户端 `zoterojs.py`。从查询文献、只读体检，到合并重复条目、批量修改元数据、补全空缺字段、备份数据库、隔离孤儿附件目录和修复断链的外链附件，都可以写成可重复执行的流程。
+
+- **安装与支持**：从 [Releases](https://github.com/Sum-su/zotero-js-bridge/releases/latest) 下载 `zotero-js-bridge.xpi`，在 Zotero 的「工具 → 插件」里安装。支持 Zotero 7 到 11，v1.15 起适配 Zotero 11。
+- **先读安全说明**：它**不是窑变的功能，也不是窑变 AI 配色所用的 MCP**；两者是独立插件。JS Bridge 的 `exec` 能在 Zotero 进程内执行任意 JavaScript，能读写整个文献库，**没有沙箱**；令牌是全权凭证，只应留在可信的本机环境。建议先读[中文文档](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.zh-CN.md)与[安全模型](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.zh-CN.md#安全模型)，从只读的 `ping`、`query`、`doctor` 起步，写入前做好备份。注意命令行 `merge` 不传 `--dry-run` 就是真合并；`apply` 与 `enrich` 不给 `--yes` 时只演练。
 
 ## 使用
 
