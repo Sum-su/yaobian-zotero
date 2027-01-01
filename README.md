@@ -1,10 +1,15 @@
-# 窑变 for Zotero
+# Yaobian for Zotero
 
 <p align="center">
-  <a href="docs/pane.png"><img src="docs/pane.png" width="680" alt="Zotero 11.0 的设置 → 窑变：已开启 AI 配色（MCP），正在使用通过 MCP 保存并应用的自定义主题「暖米护眼」浅色"></a>
+  <a href="README.md"><strong>English</strong></a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
 </p>
 
-<p align="center"><sub>真实 Zotero 11.0 设置面板：AI 配色（MCP）已开启，正在使用通过 MCP 保存并应用的「暖米护眼」浅色。<br>截图使用隔离的演示资料库；带编号的特写是在真实截图上添加的说明标注，编号不是界面控件。点击图片可看原尺寸。</sub></p>
+<p align="center">
+  <strong>37 palette families for Zotero.</strong><br>
+  36 are projected from <a href="https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme">Yaobian for VS Code</a>; the other is a hand-built high-contrast family in pure black and white.<br>
+  The library and reader recolor together, with light and dark modes, background images and frosted glass.<br>
+  Optionally, let your own AI client design, validate, save and refine custom palettes with you over a local MCP endpoint.
+</p>
 
 <p align="center">
   <a href="https://github.com/Sum-su/yaobian-zotero/releases"><img src="https://img.shields.io/github/v/release/Sum-su/yaobian-zotero?color=7BA898&label=release" alt="Release"></a>
@@ -14,253 +19,265 @@
 </p>
 
 <p align="center">
-  给 Zotero 的 37 套配色家族主题<br>
-  36 套从 [VS Code 版](https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme) 投影，另有一套以纯黑白为底的高对比度主题<br>
-  阅读器和书库界面一起换色，支持深浅切换、背景图片与毛玻璃<br>
-  还可以让已连接的 AI 通过本机 MCP 帮你设计、校验、保存和微调自定义配色
+  <a href="docs/pane.png"><img src="docs/pane.png" width="680" alt="Yaobian settings in Zotero 11.0: AI palette design over MCP is enabled, and the custom light theme Warm Rice, saved and applied through MCP, is active"></a>
 </p>
+
+<p align="center"><sub>Real Zotero 11.0 settings pane: AI Palettes (MCP) is on and the light variant of “暖米护眼” (Warm Rice), a custom theme saved and applied through MCP, is active.<br>The screenshot uses an isolated demo library. Numbered close-ups are explanatory labels added to real screenshots; the numbers are not interface controls. Click an image to open it at full size.</sub></p>
 
 ---
 
-## 安装
+## Contents
 
-1. 到 [Releases](https://github.com/Sum-su/yaobian-zotero/releases/latest) 下载 `yaobian.xpi`。
-2. Zotero → **工具 → 插件** → 右上角齿轮 → **Install Plugin From File…** → 选中刚下载的文件。
-3. 按提示重启 Zotero。
+- [Install](#install)
+- [Other projects by the same author](#other-projects-by-the-same-author)
+- [Usage](#usage)
+- [AI Palettes over MCP](#ai-palettes-over-mcp)
+- [Palette families](#palette-families)
+- [What Yaobian leaves untouched](#what-yaobian-leaves-untouched)
+- [FAQ](#faq)
+- [Build and test](#build-and-test)
+- [Project files](#project-files)
+- [License](#license)
 
-之后插件会自己检查更新（依据本仓库的 [`updates.json`](updates.json)），不用再手动下载。目前支持 Zotero 7.0 至 11.x。
+## Install
 
-## 同一作者的另外两个项目
+1. Download `yaobian.xpi` from [Releases](https://github.com/Sum-su/yaobian-zotero/releases/latest).
+2. In Zotero, open **Tools → Plugins** (工具 → 插件) → click the gear icon at the upper right → **Install Plugin From File…** → select the file you just downloaded.
+3. Restart Zotero when prompted.
 
-窑变也有编辑器里的配色，以及给爱折腾自动化的进阶工具。下面两个项目彼此独立，按需选用；**它们都不是安装或使用窑变的依赖。**
+After that the plugin checks for updates itself using this repository's [`updates.json`](updates.json); manual downloads are no longer needed. Zotero 7.0 through 11.x is supported.
 
-### 窑变 for VS Code —— 写代码、写论文，也延续同一窑色
+## Other projects by the same author
 
-如果你每天在 VS Code 里写代码、记笔记或写论文，可以把同一套审美带到编辑器里。同一作者的 [窑变 for VS Code](https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme) 把青瓷、长安、莫奈等 **36 套色系**做成了 **72 套完整的编辑器配色主题**，每套色系都有相配的浅色与深色。Zotero 版前 36 套内置家族正是从这些调色板投影而来：在两边选同一个家族，编辑器与文献库就能延续同一种色调（两边各自选主题，不会自动联动）。
+Yaobian also has a life in your code editor, plus an advanced companion for people who like to automate their libraries. The two projects below are independent of one another and optional: **neither is required to install or use Yaobian for Zotero.**
 
-- **安装**：在 VS Code 扩展视图搜索 **窑变**，或在终端运行 `code --install-extension tombliboo0226.yaobian-theme`；装好后按 `Ctrl+K Ctrl+T`，选「青瓷（浅）」「青瓷（深）」或其他家族即可。当前扩展版本为 0.3.2，支持 VS Code 1.60 及以上。
-- **它是什么**：一个纯配色主题扩展，覆盖工作台颜色、TextMate 语法高亮与语义高亮，不需要运行 Zotero。壁纸、毛玻璃、AI 自定义配色和 MCP 属于 Zotero 版；想自己重配色或看全部家族，请到 [GitHub 源码与文档](https://github.com/Sum-su/yaobian-theme) 和 [Releases](https://github.com/Sum-su/yaobian-theme/releases) 查看。
+### Yaobian for VS Code — code, papers and everything in between, in the same palette
 
-### Zotero JS Bridge —— 用脚本打理文献库的进阶搭档
+If you spend the day writing code, taking notes or drafting papers in VS Code, you can bring the same visual calm to your editor. [Yaobian for VS Code](https://marketplace.visualstudio.com/items?itemName=tombliboo0226.yaobian-theme) turns **36 color families** — Qingci (celadon), Chang'an, Monet and more — into **72 complete editor themes**, a matching light and dark variant for every family. The first 36 built-in families in the Zotero edition are projected from these same palettes: pick the same family in both and your editor and library share a tone. Each application selects its own theme; they do not change each other automatically.
 
-[Zotero JS Bridge](https://github.com/Sum-su/zotero-js-bridge) 是同一作者面向进阶用户的 Zotero 自动化插件。它让终端脚本或 Python 程序直接调用运行中的 Zotero：复用 Zotero 自己的 `127.0.0.1:23119` 本地服务注册九个 HTTP 端点，并提供可选的 Python 客户端 `zoterojs.py`。从查询文献、只读体检，到合并重复条目、批量修改元数据、补全空缺字段、备份数据库、隔离孤儿附件目录和修复断链的外链附件，都可以写成可重复执行的流程。
+- **Install:** search for **窑变** in the VS Code Extensions view, or run `code --install-extension tombliboo0226.yaobian-theme`. Then press Ctrl+K Ctrl+T and choose “青瓷（浅）” (Qingci, light), “青瓷（深）” (Qingci, dark) or another family. The current extension version is 0.3.2 and requires VS Code 1.60 or newer.
+- **What it is:** a color-only theme extension covering workbench colors, TextMate syntax highlighting and semantic highlighting. It does not need Zotero to be running. Wallpapers, frosted glass, AI-assisted custom palettes and MCP belong to the Zotero edition. To create your own colors or browse every family, see the [source code and documentation on GitHub](https://github.com/Sum-su/yaobian-theme) and its [Releases](https://github.com/Sum-su/yaobian-theme/releases).
 
-- **安装与支持**：从 [Releases](https://github.com/Sum-su/zotero-js-bridge/releases/latest) 下载 `zotero-js-bridge.xpi`，在 Zotero 的「工具 → 插件」里安装。支持 Zotero 7 到 11，v1.15 起适配 Zotero 11。
-- **先读安全说明**：它**不是窑变的功能，也不是窑变 AI 配色所用的 MCP**；两者是独立插件。JS Bridge 的 `exec` 能在 Zotero 进程内执行任意 JavaScript，能读写整个文献库，**没有沙箱**；令牌是全权凭证，只应留在可信的本机环境。建议先读[中文文档](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.zh-CN.md)与[安全模型](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.zh-CN.md#安全模型)，从只读的 `ping`、`query`、`doctor` 起步，写入前做好备份。注意命令行 `merge` 不传 `--dry-run` 就是真合并；`apply` 与 `enrich` 不给 `--yes` 时只演练。
+### Zotero JS Bridge — an advanced companion for scripting your library
 
-## 使用
+[Zotero JS Bridge](https://github.com/Sum-su/zotero-js-bridge) is the same author's Zotero automation plugin for advanced users. It lets terminal scripts or Python programs talk directly to a running Zotero: it registers nine HTTP endpoints on Zotero's own `127.0.0.1:23119` local service and ships an optional Python client, `zoterojs.py`. From querying items and running read-only health checks to merging duplicates, batch-editing metadata, filling missing fields, backing up the database, quarantining orphaned attachment folders and repairing broken linked attachments, you can turn it all into repeatable workflows.
 
-换一套主题，书库窗口和阅读器会一起换色。下图是刚安装、还在默认**青瓷浅色**时的真实书库窗口：
+- **Install and support:** download `zotero-js-bridge.xpi` from [Releases](https://github.com/Sum-su/zotero-js-bridge/releases/latest) and install it through Zotero's **Tools → Plugins**. Zotero 7 through 11 is supported; v1.15 adds compatibility with Zotero 11.
+- **Read the safety notes first:** it is **not a feature of Yaobian, and it is not the MCP endpoint used for Yaobian's AI palettes**; the two plugins are independent. JS Bridge's `exec` runs arbitrary JavaScript inside the Zotero process and can read or write the entire library, **with no sandbox**. The token is a full-privilege credential and belongs only in a trusted local environment. Start with the [README](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.md) and the [security model](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.md#security-model), begin with read-only `ping`, `query` and `doctor`, and keep backups before writing. Note that the CLI `merge` command performs a real merge unless `--dry-run` is passed; `apply` and `enrich` are dry runs unless `--yes` is given. A [Chinese translation](https://github.com/Sum-su/zotero-js-bridge/blob/main/README.zh-CN.md) is also available.
+
+## Usage
+
+Switch to another theme and both the library window and the reader change color together. The screenshot below shows a real library window just after installation, on the default **Qingci light** palette:
 
 <p align="center">
-  <a href="docs/images/library-qing-ci.png"><img src="docs/images/library-qing-ci.png" width="860" alt="默认青瓷浅色下的 Zotero 11.0 书库：淡青瓷侧栏、原色的文献类型与集合图标、浅青绿选中行和右侧信息面板"></a>
+  <a href="docs/images/library-qing-ci.png"><img src="docs/images/library-qing-ci.png" width="860" alt="Zotero 11.0 library in the default Qingci light theme: pale celadon sidebar, original item-type and collection icons, light teal-green selected row and right-hand information pane"></a>
 </p>
 
-<p align="center"><sub>默认「青瓷」浅色：侧栏、标签栏、选中行和右侧信息面板一起换色，文献类型和集合图标保持 Zotero 原生样式。（演示资料库，条目均为虚构；点击图片可看原尺寸。）</sub></p>
+<p align="center"><sub>Default “青瓷” (Qingci), light: the sidebar, tab bar, selected row and right-hand information pane recolor together, while item-type and collection icons keep Zotero's native appearance. (Demo library; all entries are fictional. Click the image to open it at full size.)</sub></p>
 
-面板有两个入口，改哪个都一样，两边会立刻同步：
+There are two entry points. Change a setting in either one and the other updates immediately:
 
-- **设置 → 窑变** — 完整面板，带色板预览和壁纸路径。
-- **工具 → 窑变** — 同样的控制项做成菜单，设置窗口没开着的时候用。
+- **Settings → Yaobian** (设置 → 窑变) — the full pane, with palette swatches and the wallpaper path.
+- **Tools → Yaobian** (工具 → 窑变) — the same controls in a menu, for when the settings window is not open.
 
-| 控制项 | 作用 |
+| Control | What it does |
 |---|---|
-| **配色家族** | 从 37 套内置家族或已保存的自定义主题里挑一套。排在内置家族后面、标着「（自定义）」的就是保存过的自定义主题。阅读器的底色和书库界面的侧栏、标签栏、工具栏、菜单会一起换。调色板下面六个色块是当前这套的取色，鼠标悬停显示各自的色值。 |
-| **深浅** | 跟随系统 / 浅色 / 深色。写的是 Zotero 自己的外观设置（和 **设置 → 外观** 是同一个开关），阅读器也跟着变。 |
-| **壁纸与毛玻璃** | 启用后，界面按你设的透明度透出所选的图片，工具栏在图上再叠一层模糊。0% 等于关闭。 |
-| **AI 配色（MCP）** | 默认关闭；手动勾选「允许本机 AI 客户端连接窑变」后，才在本机回环地址提供带令牌鉴权的 MCP 配色接口。详见下面的[连接步骤](#怎么连接)。 |
-| **自定义主题** | 通过 MCP 保存的主题列在这里，名称后标出当前修订号。正在使用的那套不能删除，其余可确认后删除。 |
+| **Palette family** | Choose one of 37 built-in families or a saved custom theme. Saved custom themes appear after the built-ins, marked “（自定义）”. The reader page background changes together with the library sidebar, tab bar, toolbar and menus. The six swatches under the palette preview show the current theme's colors; hover over one to see its value. |
+| **Light / dark** | Follow system / Light / Dark. This writes Zotero's own appearance setting — the same switch as **Settings → Appearance** — so the reader follows too. |
+| **Wallpaper and frosted glass** | When enabled, the interface reveals the chosen image according to your opacity, and the toolbar adds a layer of blur over it. 0% is equivalent to off. |
+| **AI Palettes (MCP)** | Off by default. Only after you tick “允许本机 AI 客户端连接窑变” (Allow local AI clients to connect to Yaobian) does it serve a token-authenticated palette MCP endpoint on the local loopback address. See [How to connect](#how-to-connect). |
+| **Custom themes** | Themes saved through MCP are listed here with their current revision number. The active theme cannot be deleted; the others can be deleted after confirmation. |
 
-**所有改动都是热生效的**——换家族、切深浅、拖透明度，都不用重启 Zotero，已经打开的阅读器也会当场跟着变。
+**Every change takes effect immediately** — switching families or light/dark, or dragging opacity, needs no Zotero restart. Readers that are already open recolor on the spot too.
 
-### 标题栏的深浅按钮
+### The title-bar light/dark button
 
-如果你装了 **Zotero Style**，标题栏「我的文库」左边会有它添加的深浅切换按钮。在 Zotero 11 里，旧版在这里只显示成一块没有图案的暗色矩形。从 **0.6.1** 起，窑变保留这个按钮原有的点击功能和提示文字，只把外观换成跟随当前主题配色的圆角胶囊：
+If you use **Zotero Style**, it adds a light/dark toggle to the title bar, just left of “我的文库” (My Library). In Zotero 11, earlier versions of Yaobian left that toggle looking like a blank dark rectangle. Starting with **0.6.1**, Yaobian preserves the button's original click behavior and tooltip and changes only its appearance into a rounded pill that follows the active palette:
 
-- **要切到深色时**显示实心月牙和「深色」；**要切回浅色时**显示实心太阳和「浅色」。图标和文字用同一种墨色，底色取当前家族的强调色：青瓷是青绿底配深墨；高对比度浅色是深蓝底白字，深色是琥珀底黑字。
-- 悬停有同色光环与轻抬升，按下会微微回落，用键盘聚焦时有清晰的外圈；系统要求减少动效时不做过渡。37 套内置家族和自定义主题的浅深两态都按按钮底色实际计算可读墨色，文字与图标的对比度全部不低于 4.5:1。
-- 只改这个按钮及其图标与文字。没有修改 Zotero Style 的文件，没有重绘任何 Zotero 原生图标，也不读写文献库；没装 Zotero Style 时没有这个按钮，自然也不会多画什么。
+- **When clicking would switch to dark**, it shows a solid crescent moon and “深色” (Dark). **When clicking would switch back to light**, it shows a solid sun and “浅色” (Light). Icon and label share one ink color, and the pill background is the current family's accent color: celadon green with deep ink for Qingci; dark blue with white for High Contrast light; amber with black for High Contrast dark.
+- Hover adds a matching halo and a subtle shadow, pressing settles the pill down slightly, and keyboard focus gets a clear outer ring. With reduced motion requested by the system, the transitions are turned off. All 37 built-in families and custom themes calculate the readable ink for the actual button background in both modes; text and icon contrast is at least 4.5:1 throughout.
+- Only this button, its icon and its label are styled. Zotero Style's files are not modified, no native Zotero icons are repainted, and the library is never read or written. Without Zotero Style the button does not exist, so nothing extra is drawn.
 
 <p align="center">
-  <a href="docs/images/titlebar-toggle.png"><img src="docs/images/titlebar-toggle.png" width="960" alt="真实 Zotero 11.0 标题栏对照：青瓷浅色是青绿胶囊配深墨月牙和「深色」，青瓷深色是同样的青绿胶囊配深墨太阳和「浅色」"></a>
+  <a href="docs/images/titlebar-toggle.png"><img src="docs/images/titlebar-toggle.png" width="960" alt="Real Zotero 11.0 title-bar comparison: Qingci light shows a teal pill with a deep-ink crescent and 深色 (Dark); Qingci dark shows the same teal pill with a deep-ink sun and 浅色 (Light)"></a>
 </p>
 
-<sub>真实 Zotero 11.0 + Zotero Style：左侧「青瓷」浅色，右侧「青瓷」深色。月牙表示点了会切到深色，太阳表示点了会切回浅色；底色是青瓷的强调色，图标与文字自动选在它上面可读的深墨。（隔离的虚构演示资料库；标题栏其余部分与工具栏保持原样。）</sub>
+<sub>Real Zotero 11.0 + Zotero Style: Qingci light on the left, Qingci dark on the right. A moon means clicking switches to dark; a sun means clicking switches back to light. The pill uses Qingci's accent color, with an ink automatically chosen to be readable on it. (Isolated, fictional demo library; the rest of the title bar and the toolbar are unchanged.)</sub>
 
-### 关于壁纸
+### About wallpapers
 
-透明度一个滑块同时控制两件事：界面整体的透明程度，和工具栏上那层模糊的强度（30% 对应 4px）。数值越高图越清楚，但文字也越难读。
+One opacity slider controls two things: how translucent the interface is overall, and how strong the blur layer on the toolbar is (30% corresponds to 4px). Higher values show more of the image but make text harder to read.
 
-深浅两套配色共用同一张图。图片只在**主窗口**里显示——右键菜单和设置窗口是独立的窗口，看不到主窗口后面的壁纸，让它们透明只会露出桌面，所以它们保持不透明。
+The light and dark palettes share the same image. It appears only in the **main window**: context menus and the settings window are separate top-level windows and cannot see the wallpaper behind the main window. Making them translucent would reveal only the desktop, so they stay opaque.
 
-## AI 配色（MCP）
+## AI Palettes over MCP
 
-从 0.6.0 起，窑变可以把配色能力借给 **你自己的 AI 客户端**：在 Claude、Codex、Cursor 或其他支持 MCP 的工具里说「给我调一套暖米色、护眼的配色」，它就能读取当前主题、生成浅色和深色两套色值、校验对比度、保存并应用；不满意还可以让它继续改，或者回退到上一版。
+Since 0.6.0, Yaobian can lend its palette expertise to **your own AI client**. In Claude, Codex, Cursor or any other tool that supports MCP, say “make me a warm beige palette that is easy on the eyes”: it can read the current theme, generate light and dark palettes, validate contrast, save and apply them. If you want changes, ask it to keep refining them, or roll back to an earlier revision.
 
-窑变**不内置模型，不需要你填写 API Key，也不发起联网请求**。模型和密钥由你的 AI 客户端提供，窑变只在本机负责配色数据、校验和渲染。这个服务默认关闭。
+Yaobian **does not bundle a model, does not ask you for an API key, and makes no outbound network requests**. Your AI client supplies the model and credentials; Yaobian only handles palette data, validation and rendering locally. The service is off by default.
 
-### 怎么连接
+### How to connect
 
-1. 升级到 0.6.0，启动 Zotero。MCP 只在 Zotero 运行且开关打开时可用。
-2. 打开 **设置 → 窑变 → AI 配色（MCP）**。出厂默认像下图这样关闭：开关没有勾选，状态是「已关闭：没有注册 MCP 端点。」，令牌还没生成。
+1. Make sure you are on 0.6.0 or newer and start Zotero. MCP is available only while Zotero is running and the switch is on.
+2. Open **Settings → Yaobian → AI Palettes (MCP)** (设置 → 窑变 → AI 配色（MCP）). Out of the box it is off, as below: the checkbox is empty, the status reads “已关闭：没有注册 MCP 端点。” (Off: no MCP endpoint is registered), and no token has been generated yet.
 
-   ![AI 配色（MCP）默认关闭的真实界面，编号 1 指向允许本机 AI 客户端连接窑变的复选框](docs/images/mcp-disabled.png)
+   ![Real AI Palettes (MCP) pane in its default off state; callout 1 points to the checkbox that allows local AI clients to connect to Yaobian](docs/images/mcp-disabled.png)
 
-   *① 是总开关，默认关闭。*
+   *① is the main switch. It is off by default.*
 
-   勾选 **允许本机 AI 客户端连接窑变** 后，面板会变成下面这样：
+   Tick **允许本机 AI 客户端连接窑变** (Allow local AI clients to connect to Yaobian), and the pane becomes:
 
-   ![AI 配色（MCP）开启后的真实界面：1 为已勾选的允许连接开关，2 为本机地址与复制地址按钮，3 为已隐藏的访问令牌与复制、重置按钮](docs/images/mcp-enabled.png)
+   ![Real AI Palettes (MCP) pane after enabling it: 1 is the checked allow-connections box, 2 is the local address with its copy button, 3 is the hidden access token with copy and reset buttons](docs/images/mcp-enabled.png)
 
-   - **① 开关与状态。** 勾选后显示「已开启：只在 Zotero 运行时于本机回环地址提供 MCP。」关掉开关或退出 Zotero，端点就不可用；已保存的主题保留。
-   - **② 本机地址。** `http://127.0.0.1:23119/yaobian/mcp`。点右侧**复制地址**，或手填到客户端的 URL / Endpoint 一栏。
-   - **③ 访问令牌。** 第一次开启时自动生成，界面只显示「已生成，已隐藏」，不会把令牌明文显示出来（工具返回里也不会）。要连接时点**复制令牌**，把它放进客户端的 `Authorization: Bearer …` 请求头。怀疑令牌泄露就点**重置令牌**，旧令牌立即失效，再到客户端更新配置。
-3. 在你的 AI 客户端里添加一个 **Streamable HTTP** 类型的 MCP 服务器，使用上面的地址，并让请求带上鉴权头：`Authorization: Bearer <复制的令牌>`。客户端需要允许配置自定义请求头；这个版本只提供内置 HTTP 端点，**不带 stdio 启动器，也不支持旧的 SSE 传输**。
-4. 回到 Zotero，确认开关仍是开启的。然后在客户端里直接用自然语言提要求，例如：
+   - **① Switch and status.** Once ticked, the status reads “已开启：只在 Zotero 运行时于本机回环地址提供 MCP。” (On: MCP is provided on the local loopback address only while Zotero is running.) Turning the switch off or quitting Zotero makes the endpoint unavailable; saved themes remain.
+   - **② Local address.** `http://127.0.0.1:23119/yaobian/mcp`. Click **Copy address** (复制地址) or enter it manually in your client's URL / Endpoint field.
+   - **③ Access token.** Generated automatically the first time you enable the service. The interface only says “已生成，已隐藏” (Generated, hidden) and never displays the token in plain text — not even in tool responses. To connect, click **Copy token** (复制令牌) and put it in the client's `Authorization: Bearer …` request header. If you suspect a leak, click **Reset token** (重置令牌); the old token stops working immediately, so update the client configuration as well.
+3. Add an MCP server of type **Streamable HTTP** in your AI client, using the address above and the authentication header `Authorization: Bearer <copied token>`. Your client must allow custom request headers. This version provides only the built-in HTTP endpoint: there is **no stdio launcher and no support for the legacy SSE transport**.
+4. Back in Zotero, confirm the switch is still on. Then simply ask in natural language in your client, for example:
 
-> 给我调一套暖米色、护眼的配色，浅色和深色都要，先校验对比度，通过后再保存并应用。
+> Give me a warm beige palette that is restful for the eyes, with both light and dark variants. Check contrast first, and only save and apply it if it passes.
 
-> 深色背景再暖一点，但正文不要变淡；改好后保留上一版，方便我比较。
+> Make the dark background a little warmer without washing out the body text. Keep the previous revision after the change so I can compare them.
 
-AI 创建主题时先保存为**未应用**的新主题；要看到效果，让它调用 `apply_theme`，或者你自己在菜单里选中它。第一次使用时，可以让它先读 `get_current_theme` 和 `list_themes`。
+When AI creates a theme it is first saved as a new **unapplied** custom theme. To see it, ask the AI to call `apply_theme` or select it yourself in the menu. On first use, it can read `get_current_theme` and `list_themes` first.
 
-#### 实际运行的样子
+#### What it looks like in practice
 
-把上面的流程在本机真实跑一遍：演示客户端通过 MCP 提交暖米色方案，「暖米护眼」经 62 项阻断校验全部通过后保存为修订 1；应用深色后，再把深色底色从 `#1F1914` 微调到 `#201A15`，更新为修订 2（旧版自动进入历史），最后切回同一套主题的浅色。下面两张是此时 Zotero 11.0 的真实书库窗口，不是设计稿：
+We ran that workflow for real on this machine: the demo client submitted a warm beige proposal through MCP; “暖米护眼” (Warm Rice) passed all 62 blocking checks and was saved as revision 1. The dark variant was applied, then its background was adjusted from `#1F1914` to `#201A15` and updated to revision 2, with the old version kept in history automatically. Finally we switched back to the light variant of the same theme. Below are real Zotero 11.0 library windows at that point, not mockups:
 
-| 暖米护眼 · 浅色（修订 2） | 暖米护眼 · 深色（修订 2） |
+| Warm Rice · Light (revision 2) | Warm Rice · Dark (revision 2) |
 |---|---|
-| [![暖米护眼浅色下的书库：奶油米色纸面、深棕文字、深棕选中行配米白字，原色文献类型图标](docs/images/warm-light.png)](docs/images/warm-light.png) | [![暖米护眼深色下的书库：暖调深咖啡底、米白文字、亮琥珀选中行配深咖啡文字，原色文献类型图标](docs/images/warm-dark.png)](docs/images/warm-dark.png) |
+| [![Warm Rice light library: creamy beige paper, dark brown text, dark brown selected row with off-white text, native item-type icons](docs/images/warm-light.png)](docs/images/warm-light.png) | [![Warm Rice dark library: warm deep coffee background, cream text, bright amber selected row with deep coffee text, native item-type icons](docs/images/warm-dark.png)](docs/images/warm-dark.png) |
 
-<sub>同一套自定义主题的浅色与深色：选中的行、侧栏、信息面板、滚动区域都跟着主题走，只有文献类型、集合等图标保持 Zotero 原生绘制。点击任一图可看原尺寸；书库条目、作者和标签均为虚构演示数据。</sub>
+<sub>The same custom theme in light and dark: selected rows, sidebar, information pane and scroll areas all follow the theme; only item-type and collection icons keep Zotero's native drawing. Click either image to open it at full size. Library entries, authors and tags are fictional demo data.</sub>
 
-### 保存、切换和回退
+### Saving, switching and rolling back
 
-- **命名保存，随时切换。** 每套自定义主题同时有浅色和深色，最多保存 **30 套**，名称最长 48 个字符，不能和已有或内置主题重名。保存后，它会出现在**设置 → 窑变**的下拉框和**工具 → 窑变**菜单里，排在内置 37 套之后，标着「（自定义）」。切过去之后和内置家族一样使用，不需要 AI 在线。
-- **内置主题只读。** 37 套内置家族可以作为起点，但 AI 不能改写它们；想调整就先另存一套自定义的。
-- **每次修改都有修订号。** 新建是修订 1，每次更新或回退都产生一个更大的新修订。每套主题保留最近 **20 个旧修订快照**，回退本身不会抹掉你当时所在的版本；拿旧修订号提交修改会被拒绝，不会覆盖较新的内容。想让 AI 回退，可以说「把我那套暖米色回到修订 1，其他主题不要动」。
-- **恢复上一套。** `restore_previous_theme` 按应用历史退回上一套家族和当时的深浅偏好（最多保留 20 条记录），也可退到接管前的 Zotero 原始配色。手动在菜单里切换同样会留下历史。
-- **删除要自己确认。** 设置面板列出自定义主题和当前修订号。正在使用的主题不能删除，先切到别的；不用的可以在列表里点**删除**并确认，配色及修订历史会一并删除，不能撤销。AI 只能删除未在使用的自定义主题。
-- **主题存在一个本地文件里。** 库保存在 Zotero 数据目录的 `yaobian-themes.json`，是只属于这台机器的 JSON，**不同步到 Zotero 账号**。它保存自定义配色、旧修订和应用历史，不保存令牌，也不包含壁纸。首次创建成功时才生成文件；卸载窑变会清掉插件偏好和令牌、交还 Zotero 配色，但**不删除这个主题文件**，重新安装后还能读回。
+- **Named saving, switch any time.** Each custom theme has both light and dark variants. You can save up to **30 themes**, each name up to 48 characters, with no duplicates of existing or built-in names. Once saved it appears in the **Settings → Yaobian** dropdown and the **Tools → Yaobian** menu after the 37 built-ins, marked “（自定义）”. After switching, it works just like a built-in family and does not need AI to be online.
+- **Built-in themes are read-only.** The 37 built-in families are starting points, but AI cannot rewrite them; to change one, save it as a new custom theme first.
+- **Every change gets a revision number.** A new theme is revision 1; every update or rollback produces a new, larger revision. Each theme keeps its latest **20 old revision snapshots**, and rolling back does not erase the version you were just on. A write carrying a stale revision number is rejected and never overwrites newer content. To roll back with AI, say something like “take my Warm Rice theme back to revision 1 and leave my other themes alone”.
+- **Restore the previous theme.** `restore_previous_theme` steps back through application history to the previous family and the light/dark preference in effect at that time (up to 20 records are kept). It can also return to Zotero's original colors from before Yaobian took over. Switching manually from a menu records history too.
+- **Deletion is yours to confirm.** The settings pane lists your custom themes and their current revisions. The theme in use cannot be deleted — switch to another first. Unused themes can be removed with **Delete** and a confirmation; their colors and revision history go with them and cannot be undone. AI can delete only inactive custom themes.
+- **Themes live in one local file.** The library is stored in `yaobian-themes.json` in Zotero's data directory. It is JSON that belongs to this machine only and **does not sync through your Zotero account**. It holds custom colors, old revisions and application history; it contains no token and no wallpaper. The file is created only after the first successful save. Uninstalling Yaobian clears its plugin preferences and token and hands colors back to Zotero, but **does not delete this theme file**; reinstalling reads it back.
 
 <p align="center">
-  <a href="docs/images/custom-themes.png"><img src="docs/images/custom-themes.png" width="769" alt="设置面板的自定义主题列表：暖米护眼修订 2 正在使用，删除按钮变灰；柔光纸页修订 1 未使用，可点删除"></a>
+  <a href="docs/images/custom-themes.png"><img src="docs/images/custom-themes.png" width="769" alt="Custom theme list in the settings pane: Warm Rice revision 2 is active and its Delete button is greyed out; Soft Glow Paper revision 1 is unused and can be deleted"></a>
 </p>
 
-<sub>设置窗口里的自定义主题列表（真实界面，编号为说明标注）：①「暖米护眼」已更新到修订 2，因为正在使用，右侧删除按钮变灰并提示先切换；②「柔光纸页」已保存但未使用，是修订 1，可以直接点删除，确认后才会删。</sub>
+<sub>Custom theme list in the real settings window (numbered callouts are explanatory labels): ① “暖米护眼” is at revision 2; because it is in use, its Delete button on the right is greyed out with a hint to switch first. ② “柔光纸页” (Soft Glow Paper) is saved but not in use, at revision 1, and can be deleted directly; deletion happens only after confirmation.</sub>
 
-### MCP 能做什么
+### What MCP can do
 
-| 工具 | 作用 |
+| Tool | Purpose |
 |---|---|
-| `get_current_theme` | 读当前家族、来源、深浅偏好与实际解析出的明暗、原始/生效色板、对比度报告和壁纸警告；没有窑变家族接管时也如实报告。 |
-| `list_themes` | 列出内置与已保存的自定义主题；可按 `all` / `builtin` / `custom` 过滤，返回 id、名称、修订号等。 |
-| `get_theme` | 读某套内置或自定义主题的角色色、缺省推导后的生效色值、对比度报告与自定义主题的修订信息。 |
-| `check_contrast` | 对一套浅色 + 深色方案做**试算**，返回逐对前景/背景、对比度、等级、是否阻断，不保存也不应用。 |
-| `create_custom_theme` | 校验名称、色值和对比度，通过后保存为**未应用**的新自定义主题。 |
-| `update_custom_theme` | 按当前修订号改名、改浅色或深色；旧版进历史，若正在使用则成功后整体热刷新。 |
-| `restore_theme_revision` | 把某个保留的旧修订内容恢复成新的当前修订；若正在使用也会刷新界面。 |
-| `delete_custom_theme` | 按修订号删除未在使用的自定义主题，并清理它自己的应用历史。 |
-| `apply_theme` | 应用指定家族，可带 `light` / `dark` / `auto` 深浅偏好；先记录应用前状态，刷新书库界面、设置窗口、阅读器和壁纸排版。 |
-| `restore_previous_theme` | 弹出最近一次应用记录并恢复它，包括原来的深浅偏好；也支持回到 Zotero 原始配色。 |
+| `get_current_theme` | Read the current family, its source, light/dark preference and the light or dark mode actually resolved, raw and effective palettes, contrast report and wallpaper warnings. Reports truthfully even when no Yaobian family has taken over. |
+| `list_themes` | List built-in and saved custom themes, optionally filtered by `all` / `builtin` / `custom`, returning id, name, revision and related fields. |
+| `get_theme` | Read one built-in or custom theme's role colors, effective values after defaults are derived, contrast report and, for custom themes, revision information. |
+| `check_contrast` | **Dry-evaluate** a light + dark proposal. Returns every foreground/background pair with its contrast ratio, grade and blocking status; saves and applies nothing. |
+| `create_custom_theme` | Validate the name, color values and contrast; when they pass, save a new **unapplied** custom theme. |
+| `update_custom_theme` | Rename or edit the light or dark palette, using the current revision number. The previous version goes into history; if the theme is active, a successful update hot-refreshes the whole UI. |
+| `restore_theme_revision` | Restore the content of a retained old revision as a new current revision; refreshes the interface if that theme is active. |
+| `delete_custom_theme` | Delete an inactive custom theme by revision number and clean up its own application history. |
+| `apply_theme` | Apply a family, optionally with a `light` / `dark` / `auto` preference. Records the state before applying, then refreshes the library UI, settings window, readers and wallpaper layout. |
+| `restore_previous_theme` | Pop the most recent application record and restore it, including the previous light/dark preference; can also return to Zotero's original colors. |
 
-工具失败时会返回 `isError: true` 的结构化错误（如 `CONTRAST_FAILED`、`REVISION_CONFLICT`、`ACTIVE_THEME`、`BUILTIN_READONLY`、`LIMIT_REACHED`），失败不会偷偷保存、应用或覆盖文件。期望修订号冲突时不写文件也不改界面。对比度不达标的配色无法创建、更新或恢复。
+Failures return a structured error with `isError: true` (for example `CONTRAST_FAILED`, `REVISION_CONFLICT`, `ACTIVE_THEME`, `BUILTIN_READONLY`, `LIMIT_REACHED`). A failure never quietly saves, applies or overwrites anything. A mismatched expected revision writes no file and changes no UI. A palette that misses its contrast targets cannot be created, updated or restored.
 
-### 颜色怎么说、对比度管到哪
+### Expressing colors and where contrast is enforced
 
-一套方案是 `light` 和 `dark` 各十个**必填**角色：`background`（画布与阅读页底）、`foreground`（正文）、`side`（侧栏）、`tab`（标签栏）、`surface`（卡片/菜单/控件底）、`ink2`（次级文字）、`ink3`（三级/弱文字）、`line`（边框分隔线）、`accent`（链接、默认按钮、焦点）、`select`（选中行底）。可选六个：`onAccent`、`onSelect`、`azure`、`stripe`、`quaternary`、`quinary`。颜色必须是大写十六进制：一般角色 `#RRGGBB`，只有 `select` 额外允许 `#RRGGBBAA`。可选色不填就按有效色推导，校验用的也是推导后的结果。
+Each proposal has ten **required** roles for `light` and ten for `dark`: `background` (canvas and reader page), `foreground` (body text), `side` (sidebar), `tab` (tab bar), `surface` (cards, menus and controls), `ink2` (secondary text), `ink3` (tertiary/subdued text), `line` (borders and separators), `accent` (links, primary buttons, focus) and `select` (selected-row background). Six are optional: `onAccent`, `onSelect`, `azure`, `stripe`, `quaternary` and `quinary`. Colors must be uppercase hexadecimal: `#RRGGBB` for ordinary roles, with `#RRGGBBAA` additionally allowed only for `select`. An omitted optional color is derived from the effective palette, and validation checks the derived result.
 
-对比度以 sRGB 的 WCAG 2.x 相对亮度比计算。**每个模式有 31 项硬门槛，两种模式共 62 项，全部通过才可保存**：
+Contrast is the sRGB WCAG 2.x relative-luminance ratio. **Each mode has 31 hard gates, 62 across both modes, and all must pass before saving**:
 
-- `foreground`、`ink2`、`ink3` 以及当作链接文字用的 `accent`，对 `background`、`side`、`tab`、`surface`、`stripe` 五个底都要至少 **4.5:1**；
-- `onAccent` 放在 `accent` 底上至少 **4.5:1**；`onSelect` 放在 `select` 底上至少 **4.5:1**。`select` 若带透明度，先分别与五个底按 alpha 合成实色再算；
-- 合成后的选中底与五个底之间作为选中边界至少 **3:1**。
+- `foreground`, `ink2`, `ink3` and `accent` when used as link text must reach at least **4.5:1** against each of five backgrounds: `background`, `side`, `tab`, `surface` and `stripe`.
+- `onAccent` on `accent` must reach at least **4.5:1**; `onSelect` on `select` must reach at least **4.5:1**. If `select` has alpha, it is first composited over each of the five backgrounds before measuring.
+- The composited selected background must reach at least **3:1** against each of the five backgrounds so it remains distinguishable as a selection boundary.
 
-`onAccent` 缺省为白色 `#FFFFFF`（和 Zotero 默认的强调色上用白字一致），`onSelect` 缺省取 `foreground`；所以用浅琥珀、亮金色作强调底时，记得让 AI 显式提供深色的 `onAccent` / `onSelect`，否则会被门槛拒绝。`line`、`azure`、`quaternary`、`quinary` 对五个底各有 **3:1** 的建议项，报告会列出并标记没过的项，但它们是提示而不是保存门槛。
+`onAccent` defaults to white `#FFFFFF` (matching Zotero's usual white text on accent fills) and `onSelect` defaults to `foreground`. So when using pale amber or bright gold as an accent, have your AI explicitly supply a dark `onAccent` / `onSelect`, or the gates will reject it. `line`, `azure`, `quaternary` and `quinary` have **3:1** advisories against each of the five backgrounds. The report lists and flags any that miss, but these are recommendations, not save blockers.
 
-**壁纸不在保证内。** 上面算的是不透明纸面。壁纸开启时，工具会在当前主题和应用的返回里带上警告，但不会替你关壁纸，也不会把图片算进对比度；想让 AI 调出最清楚的结果，先关壁纸，或记得实际显示可能比报告低。
+**Wallpapers are outside the guarantee.** The calculations above assume opaque paper. When a wallpaper is enabled, the tools include a warning in the current-theme and apply responses, but they will not turn it off for you or factor the image into contrast. For the clearest result from AI, disable the wallpaper first, or remember that what you see may have less contrast than the report says.
 
-### 安全边界
+### Security boundary
 
-- 默认关闭，只在你手动打开后注册到 Zotero 的**本机回环地址**；关闭开关或卸载插件立即撤下端点。关闭、重启不丢已保存的主题，也不丢令牌；**重置令牌**会让旧连接马上失效。
-- 每个请求都要带正确令牌。令牌等同于密码，工具输出不会把它回给你；不要发到公开聊天或日志里。怀疑泄露就重置，再更新客户端配置。
-- 端点是本机 JSON 接口，只有 POST，拒绝带 `Origin` 的浏览器跨源请求，不发 CORS 放行头，只接受 JSON，请求体上限 128 KiB。它不提供任意 JavaScript/CSS/HTML 执行、文件读写路径、网络请求或文献库读取；AI 能提交的只有名称、主题标识、修订号、枚举和颜色值。名称在界面里按纯文本显示。
-- 客户端本身仍然是你的 AI 客户端：它能看哪些聊天内容、把请求发到哪里，由那个客户端的配置和隐私设置决定；窑变只负责本机配色。
+- Off by default. Only after you turn it on does it register on Zotero's **local loopback address**; turning the switch off or uninstalling immediately withdraws the endpoints. Disabling or restarting keeps saved themes and the token. **Resetting the token** invalidates existing connections immediately.
+- Every request must carry the correct token. Treat it like a password; tool output never returns it to you. Never paste it into public chats or logs. If in doubt, reset it and update your client configuration.
+- The endpoint is a local JSON interface: POST only, browser cross-origin requests carrying `Origin` are rejected, no CORS allow headers are sent, only JSON is accepted and the body limit is 128 KiB. It provides no arbitrary JavaScript/CSS/HTML execution, no file read/write paths, no network requests and no library reads. What AI can submit is limited to names, theme identifiers, revision numbers, enums and color values. Names are displayed as plain text in the interface.
+- Your client is still your AI client: which conversations it can see and where it sends requests are governed by that client's configuration and privacy settings. Yaobian only supplies local palette handling.
 
-## 配色家族
+## Palette families
 
-37 套。前 36 套从 [窑变 for VS Code](https://github.com/Sum-su/yaobian-theme) 的同一套调色板投影过来，所以两边可以配成一致的样子；第 37 套「高对比度」由本仓库为 Zotero 单独手写，不在 VS Code 版里。默认是**青瓷**。
+There are 37. The first 36 are projected from the same palettes as [Yaobian for VS Code](https://github.com/Sum-su/yaobian-theme), so the two can be matched. The 37th, **High Contrast**, was hand-written in this repository for Zotero and is not in the VS Code edition. The default is **青瓷 (Qingci, celadon)**.
 
-禅棕、长安、春梅、Claude、丹霞、Dopamine、Dracula、歌蕾蒂娅·返航、汉白玉、湖光、金镶玉、流云、Mint、莫奈、暮山紫、奶茶、Peppa、琵琶、Pulse、**青瓷**、青花、青雾、汝窑蓝、汝窑绿、山水、素宣、天水、Vitesse Soft、宣纸、雁灰、烟雨、胭脂、羊皮纸、窑火、玉石、紫陶。
+The built-in family names shown in the interface are Chinese; below they are listed verbatim: 禅棕、长安、春梅、Claude、丹霞、Dopamine、Dracula、歌蕾蒂娅·返航、汉白玉、湖光、金镶玉、流云、Mint、莫奈、暮山紫、奶茶、Peppa、琵琶、Pulse、**青瓷**、青花、青雾、汝窑蓝、汝窑绿、山水、素宣、天水、Vitesse Soft、宣纸、雁灰、烟雨、胭脂、羊皮纸、窑火、玉石、紫陶。
 
-这 36 套色板**几乎都不是原创**：它们来自 cherrycss 收录的社区主题（其中大部分出自 linux.do 的中国风主题帖），以及 Dracula、Vitesse Soft 等各自的作者。逐条署名和许可声明见 [NOTICE.md](NOTICE.md)。
+These 36 palettes are **mostly not original work**: they come from community themes collected by cherrycss (most of them from Chinese-style theme threads on linux.do), and from Dracula, Vitesse Soft and other respective authors. Itemized attribution and license notices are in [NOTICE.md](NOTICE.md).
 
-每一套都同时有浅色和深色两个版本，在面板的**深浅**里切换。
+Every family has both a light and a dark version, switched under **Light / dark** in the pane.
 
-### 高对比度
+### High Contrast
 
-第 37 套「高对比度」专为看清文字而设计，同时提供浅色和深色：
+The 37th family, **High Contrast**, is designed for legibility above all, in both light and dark variants:
 
-- **深色**是纯黑底、纯白字；**浅色**是纯白底、纯黑字。正文的对比度是 **21:1**，次级文字（`#E6E6E6` / `#1F1F1F`）和三级文字（`#CCCCCC` / `#3D3D3D`）也都达到 **7:1 以上**，灰色辅助信息不再用很淡的灰。
-- 强调色仍然有颜色：深色用亮琥珀 `#FFD60A` 配黑字，浅色用深蓝 `#0033B3` 配白字。默认按钮、焦点外框等强调填充上的文字对比度约 **14.9:1** / **9.9:1**。
-- 选中行也用实心底。浅色选中是深蓝 `#0033B3` 配白字，约 **9.9:1**；深色选中另外用深蓝 `#005EA6` 配白字，约 **6.7:1**（超过 AA 的 4.5:1；未到 AAA 的 7:1），与纯黑底也有约 **3.15:1** 的区分。深色的亮琥珀留给文字与控件，不拿它当选中底，因为 Zotero 自带的白色选中图标和文字在亮黄上会看不清。
-- 原生文献类型图标和集合图标保持 Zotero 自己的绘制方式与配色，插件不重绘、不遮罩、不替换它们。选中时 Zotero 自己切到白色图标版本，深色模式选中行用深蓝底就是为了承托它；禁用插件后样式撤掉，图标仍是 Zotero 原生。其它 36 套同样不动原生图标。
+- **Dark** is white text on pure black; **light** is black text on pure white. Body text reaches **21:1**. Secondary text (`#E6E6E6` / `#1F1F1F`) and tertiary text (`#CCCCCC` / `#3D3D3D`) each exceed **7:1**, so secondary grays are no longer faint.
+- Accent colors are still colorful: bright amber `#FFD60A` with black text in dark mode, deep blue `#0033B3` with white text in light mode. Text on accent fills such as primary buttons and focus outlines reaches about **14.9:1** / **9.9:1** respectively.
+- Selected rows also use solid fills. Light-mode selection is deep blue `#0033B3` with white text, about **9.9:1**. Dark-mode selection uses a separate deep blue, `#005EA6`, with white text, about **6.7:1** (above AA's 4.5:1 but below AAA's 7:1), and about **3.15:1** against the pure black page as a selection boundary. Dark-mode bright amber is reserved for text and controls, not as a selected-row background, because Zotero's own white selected icons and text would be hard to read on bright yellow.
+- Native item-type and collection icons keep Zotero's own rendering and colors. The plugin does not repaint, mask or replace them. On selection Zotero switches to its own white icon variants, which is why dark mode uses a deep blue selected fill to support them. Disable the plugin and its styles are withdrawn; the icons remain Zotero's native ones. The other 36 families likewise never touch native icons.
 
-上面的比例是各个文字色与它的不透明纯色底之间的 WCAG 相对亮度比。开启壁纸或毛玻璃后，底色和半透明控件会与图片叠色，实际对比度会下降；想要最大清晰度，请关闭壁纸。其它 36 套保持各自的风格，包括原来的半透明选中色。
+The ratios above are WCAG relative-luminance ratios between each text color and its opaque solid background. With wallpapers or frosted glass, backgrounds and translucent controls blend with the image and real contrast drops; turn the wallpaper off for maximum clarity. The other 36 families keep their own character, including their original translucent selection colors.
 
 <p align="center">
-  <a href="docs/images/high-contrast-light.png"><img src="docs/images/high-contrast-light.png" width="860" alt="高对比度浅色的真实 Zotero 书库：纯白底、纯黑字，选中行为深蓝底白字，原色文献类型与集合图标保持 Zotero 原生绘制"></a>
+  <a href="docs/images/high-contrast-light.png"><img src="docs/images/high-contrast-light.png" width="860" alt="Real Zotero library in High Contrast light: pure white background, pure black text, selected row in deep blue with white text, original-color item-type and collection icons still drawn by Zotero"></a>
 </p>
 
-<sub>内置「高对比度」浅色的实际效果：纯白底、纯黑字，选中行是深蓝底白字，原生彩色图标不被遮罩或替换。（同一份虚构演示资料库；点击图片可看原尺寸。）</sub>
+<sub>The built-in High Contrast light theme in action: black on pure white, with a deep-blue selected row and white text; native colored icons are neither masked nor replaced. (The same fictional demo library; click the image to open it at full size.)</sub>
 
-## 它不碰什么
+## What Yaobian leaves untouched
 
-- **你自己在阅读器里加的主题。** 插件只改写两个固定 id（`custom-yaobian-light` / `custom-yaobian-dark`）的条目，其余原样保留。
-- **`userContent.css`。** 阅读器、pdf.js、笔记编辑器的自定义样式照常生效。
-- **Windows 的窗口材质（Mica）。** 那是系统层面的东西，插件不介入；原因写在 [NOTICE.md](NOTICE.md)。
+- **Themes you added in the reader yourself.** The plugin rewrites only the two entries with fixed ids `custom-yaobian-light` / `custom-yaobian-dark`; everything else is preserved as is.
+- **`userContent.css`.** Custom styles for the reader, pdf.js and the note editor continue to work as usual.
+- **Windows Mica window material.** That is a system-level effect and the plugin does not interfere with it; the reasons are recorded in [NOTICE.md](NOTICE.md).
 
-## 常见问题
+## FAQ
 
-**书库界面没变色，但阅读器变了。**
+**The library UI did not recolor, but the reader did.**
 
-先看有没有 `userChrome.css`。Gecko 里 user 层的 `!important` 无条件压过 author 层，所以 `userChrome.css` 只要写了同一批颜色变量，插件的样式表就等于失效。把里面重复的配色部分删掉即可，删完立刻生效。这条提示在面板底部也会显示。
+First check for `userChrome.css`. In Gecko, `!important` in the user layer unconditionally beats the author layer, so if `userChrome.css` declares the same color variables, the plugin's stylesheet may as well not exist. Remove the duplicate color declarations from it and the change takes effect immediately. The same reminder appears at the bottom of the pane.
 
-**右键菜单和设置窗口为什么不变透明？**
+**Why do context menus and the settings window not become translucent?**
 
-它们看不到壁纸。`backdrop-filter` 只能采样同一个窗口里的内容，而菜单和设置窗口是各自独立的顶层窗口，主窗口的壁纸对它们不可见。做成半透明只会露出桌面——比不透明更难看。设置窗口本身是跟着配色家族走的，只是不跟透明度。
+They cannot see the wallpaper. `backdrop-filter` can only sample content in the same window, and menus and the settings window are separate top-level windows that cannot see the wallpaper behind the main window. Making them translucent would show only the desktop — worse than opaque. The settings window does follow the active palette family, just not the opacity.
 
-**阅读器主题列表里多了「窑变·浅」和「窑变·深」两项。**
+**There are two extra entries, “窑变·浅” and “窑变·深”, in the reader's theme list.**
 
-那是插件的两个槽位，名字会跟着你选的家族走（比如选青瓷就是「青瓷·浅」/「青瓷·深」）。Zotero 的阅读器主题接口没有目录，每加一套主题都会在那个小弹窗里多占一格，37 套内置 × 2 共 74 项，按一行三个会排成 25 行。所以插件常驻两个槽位、按需改写它们；内置 37 套和你保存的自定义主题都放在工具菜单里，切到自定义主题时这两个槽位会跟着改写。
+Those are the plugin's two slots; their names follow the family you choose (pick Qingci and they become “青瓷·浅” / “青瓷·深”). Zotero's reader theme API has no folders, and every theme you add occupies another slot in that little popup — 37 built-in families × 2 is 74 entries, which at three per row makes 25 rows. So the plugin keeps two permanent slots and rewrites them on demand. All 37 built-ins and your saved custom themes live in the Tools menu; switching to a custom theme rewrites those two slots accordingly.
 
-**换机器 / 重装 Zotero 后配色还在吗？**
+**I switched computers / reinstalled Zotero. Will my colors still be there?**
 
-阅读器那两套主题（当前家族的浅/深槽位）存在 Zotero 的同步设置里，会跟着你的 Zotero 账号走。插件本身的偏好（家族、壁纸路径）是本地的，壁纸路径指向本地文件，换机器后要重新选图。由 AI 创建并保存的自定义主题库 `yaobian-themes.json` 也只在本机的 Zotero 数据目录里，不同步；换机器要连同这个文件一起备份，MCP 令牌和开关同样不跨机器。
+The reader's two themes (the active family's light and dark slots) live in Zotero's synced settings and follow your Zotero account. The plugin's own preferences (family, wallpaper path) are local; the wallpaper path points to a local file, so choose the image again on a new machine. The custom theme library created and saved by AI, `yaobian-themes.json`, also lives only in the local Zotero data directory and does not sync. To move machines, back up that file too. The MCP token and switch are likewise per-machine.
 
-**禁用或卸载插件后，界面还是窑变的配色。**
+**I disabled or uninstalled the plugin, but the interface still uses Yaobian's colors.**
 
-从 0.4.2 起不会了：禁用或卸载时，插件会把它改过的三项 Zotero 偏好（`reader.lightTheme`、`reader.darkTheme`、`browser.theme.toolbar-theme`）还原成接管前的值，并把两个阅读器主题条目从主题列表里删掉。卸载时连 `extensions.yaobian.*` 一起清掉。
+That should no longer happen since 0.4.2: on disable or uninstall the plugin restores the three Zotero preferences it changed (`reader.lightTheme`, `reader.darkTheme`, `browser.theme.toolbar-theme`) to their pre-takeover values and removes its two reader theme entries from the theme list. Uninstall also clears `extensions.yaobian.*`.
 
-不想卸载也能随时交还：**工具 → 窑变 → 恢复 Zotero 原始配色**，或设置面板最下面的**交还配色**。再选一个家族就会重新接管。
+You can also hand colors back any time without uninstalling: **Tools → Yaobian → Restore Zotero's original colors**, or the **Hand colors back** button at the bottom of the settings pane. Choose another family to take over again.
 
-用着 0.4.1 或更早的版本：0.4.2 第一次启动时会认出旧版留下的痕迹（那两项阅读器偏好正指着我们的主题 id），把它们按「原本没有」接管，`browser.theme.toolbar-theme` 也一并交还给「跟随系统」。之后禁用、卸载都能正常还原；想立刻回到 Zotero 默认配色，点上面那个入口即可。
+If you are on 0.4.1 or earlier: on its first start, 0.4.2 recognizes marks left by the old version (those two reader preferences pointing at our theme ids), adopts them as “originally absent”, and also hands `browser.theme.toolbar-theme` back to “follow system”. After that both disable and uninstall restore properly. To return to Zotero's default colors right away, use the entry above.
 
-**从旧版升级到 0.5.0 后，配色或壁纸回到了默认值？**
+**After upgrading from an older version to 0.5.0, my colors or wallpaper went back to defaults?**
 
-0.5.0 把兼容范围扩到了 Zotero 11.x，并修正了卸载回调。Zotero 的 AddonManager 在**升级、降级**时也会调用旧版的 `uninstall`（reason 7/8），而 0.4.2 的 `uninstall` 不区分原因，会把 `extensions.yaobian.*` 全部清掉，连交还 Zotero 偏好用的快照也不留。0.5.0 只在真正的卸载（reason 6）时才清理；从 0.5.0 起再做升级或降级，家族、深浅、壁纸和快照都会保留。
+0.5.0 extended compatibility to Zotero 11.x and fixed the uninstall callback. Zotero's AddonManager also calls the old version's `uninstall` on **upgrade and downgrade** (reasons 7/8), and 0.4.2's `uninstall` did not distinguish the reason: it cleared all `extensions.yaobian.*`, including the snapshots needed to hand Zotero preferences back. 0.5.0 cleans up only on a real uninstall (reason 6); with upgrades and downgrades from 0.5.0 onward, family, mode, wallpaper and snapshots are preserved.
 
-但升级那一次先运行的是已经装在旧版里的回调，新包还来不及接管。所以如果第一次升上来发现家族、深浅或壁纸变回了默认，重新选一下即可；你自己添加的阅读器主题不会被删除。0.6.0 沿用「只在真正卸载时清理」的守卫；新增的 AI 配色默认关闭，独立保存的自定义主题文件也不受升级或卸载影响。
+For that one upgrade, though, the callback already installed in the old version runs first and the new package has not taken over yet. So if family, mode or wallpaper reset to defaults the first time you upgrade, simply select them again. Reader themes you added yourself are not deleted. 0.6.0 keeps the same “only clean up on a genuine uninstall” guard. The new AI palettes are off by default, and the separately saved custom-theme file is unaffected by upgrades or uninstall.
 
-## 构建
+## Build and test
 
 ```bash
 python build.py
 ```
 
-会先用 `src/gen_themes.py` 重新生成 `src/themes.js`，再把 `src/` 打成 `yaobian.xpi`。产物在旁边，安装方式同上。
+This first regenerates `src/themes.js` with `src/gen_themes.py`, then packages `src/` into `yaobian.xpi` beside the repository root. Install it as above.
 
-改过源码之后可以跑下面六套测试，都不需要打开 Zotero：
+After changing source code you can run the six suites below. None of them needs Zotero to be open:
 
 ```bash
 node --check src/bootstrap.js
@@ -272,36 +289,45 @@ node tests/mcp.test.mjs
 node tests/bootstrap-mcp.test.mjs
 ```
 
-第一套把 `bootstrap.js` 装进 `vm`，用假的 `Zotero` 偏好与阅读器模拟启用、禁用、退出、卸载、升级/降级几条生命周期；第二套校验 37 套家族的数据、高对比度的对比度目标、两套色板与选中态的样式声明，并确认除精确放行的标题栏胶囊块外，生成的样式没有遮罩或重绘 Zotero 原生图标；`titlebar-toggle` 单独校验这个胶囊的作用域、月牙与太阳的对应关系、两套内嵌 SVG、37 套家族的深浅两态按钮墨色对强调底的实际 WCAG 对比度（全部 ≥4.5:1），以及悬停/按下/焦点/减少动效规则；`custom-themes` 测纯配色/存储引擎（色值、WCAG 门槛、修订与回退、删除清理、损坏库处理）；`mcp` 测 JSON-RPC、握手、工具目录与错误封装；`bootstrap-mcp` 把三个运行模块一起装进 `vm`，用假的本机服务器、文件系统和窗口测鉴权、Origin/Host/大小限制、十工具、真实写文件顺序、热刷新、动态菜单/面板、失败回滚、禁用与卸载边界。要体验真实 Zotero 的 HTTP 端点、渲染和面板，仍需按上面安装到 Zotero 中。
-
-开发笔记（Zotero 偏好面板的加载细节、第二个 chrome 窗口、XUL 的各种坑）在 **[docs/internals.md](docs/internals.md)**。
-
-### 文件
-
-| 路径 | 说明 |
+| Suite | What it checks |
 |---|---|
-| `src/bootstrap.js` | 插件主体：启动/交还、菜单、面板控制器、配色应用、样式表注入、壁纸、文件持久化与本机 MCP 端点 |
-| `src/custom-themes.js` | 纯函数配色与主题库引擎：色值/对比度、修订历史、存储校验、应用历史清理 |
-| `src/mcp.js` | 纯 MCP JSON-RPC 层：协议版本、十个工具及输入 schema、结果/错误封装 |
-| `src/themes.js` | 37 套内置家族的色值（36 套投影 + 1 套手写），由 `gen_themes.py` 生成，不要手改 |
-| `src/prefs.xhtml` | **设置 → 窑变** 面板：配色、壁纸、AI 配色（MCP）与自定义主题列表（XHTML 片段，不是完整文档） |
-| `src/prefs.js` | `extensions.yaobian.*` 的默认值，含 MCP 默认关闭、默认空令牌 |
-| `src/manifest.json` | 插件清单，含 `update_url` |
-| `src/gen_themes.py` | 从 VS Code 版投影 36 套色板，并手写 Zotero 专属的高对比度家族，生成 `themes.js` |
-| `src/gen_icons.py` | 从源图重新生成图标（不参与 `build.py`） |
-| `updates.json` | Zotero 拉取的更新清单，仓库根目录，**不打包进 xpi** |
-| `build.py` | 构建脚本 |
-| `tests/restore.test.mjs` | 生命周期测试：禁用 / 退出 / 卸载 / 升级降级时偏好怎么交还或保留 |
-| `tests/high-contrast.test.mjs` | 高对比度的对比度目标、色板变量、选中态，以及原生图标不被覆盖的回归检查（只剔除精确匹配的标题栏胶囊块） |
-| `tests/titlebar-toggle.test.mjs` | Zotero Style 标题栏深浅按钮的兼容胶囊：作用域、动作文字与月牙/太阳、自包含 SVG、全家族对比度、悬停/按下/焦点/减少动效与主窗接线 |
-| `tests/custom-themes.test.mjs` | 配色引擎：默认值/混色、WCAG 阻断与提示、修订历史、并发冲突、回退、删除与历史清理、存储解析 |
-| `tests/mcp.test.mjs` | MCP 协议握手、通知、ping、工具列表/schema、工具调用、未知方法与错误路径 |
-| `tests/bootstrap-mcp.test.mjs` | 运行整合：令牌鉴权、Origin/Host/体积检查、十工具调用、原子写失败、动态菜单/设置面板、热刷新和卸载边界 |
-| `docs/pane.png` | README 顶部的真实设置面板截图（Zotero 11.0，MCP 开启，正在使用自定义主题「暖米护眼」浅色） |
-| `docs/images/*.png` | 教程截图：真实书库与设置窗口、暖米护眼的浅深效果、高对比度、标题栏深浅胶囊的浅深对照；`mcp-*.png` 与 `custom-themes.png` 带说明用的编号标注 |
+| `restore` | Installs `bootstrap.js` in a `vm` with fake Zotero preferences and readers, simulating enable, disable, quit, uninstall and upgrade/downgrade lifecycles. |
+| `high-contrast` | Validates data for all 37 families, the High Contrast contrast targets, CSS declarations for both palettes and selected states, and confirms that apart from the precisely scoped title-bar pill block, generated styles never mask or repaint native Zotero icons. |
+| `titlebar-toggle` | Checks the compatibility pill for Zotero Style's title-bar toggle: scope, label/moon/sun mapping, two self-contained SVGs, actual WCAG contrast of button ink on accent across all families in both modes (all ≥ 4.5:1), hover/pressed/focus/reduced-motion rules and main-window wiring. |
+| `custom-themes` | Tests the pure palette/storage engine: color values, WCAG blockers and advisories, revision history, concurrent conflicts, rollback, deletion and history cleanup, and storage parsing. |
+| `mcp` | Tests JSON-RPC, protocol handshake, notifications, ping, tool catalog/schema, tool calls, unknown methods and error wrapping. |
+| `bootstrap-mcp` | Loads all three runtime modules in a `vm` with fake local server, filesystem and windows. Covers authentication, Origin/Host/size limits, all ten tools, real file-write ordering, hot refresh, dynamic menus/pane, failure rollback, disable and uninstall boundaries. |
 
-`updates.json` 是清单里 `update_url` 指向的文件。它由手工维护、位于 `src/` 之外，所以 `build.py` 不会把它打进 xpi，改它也不会影响它自己声明的 `update_hash`。每次发版要同步更新其中的 `update_link` 和 `update_hash`。
+To exercise the real Zotero HTTP endpoints, rendering and pane, you still need to install the plugin as described above.
 
-## 许可
+Development notes — how Zotero's preference pane loads, the second chrome window, and assorted XUL pitfalls — are in **[docs/internals.md](docs/internals.md)**.
 
-[MIT](LICENSE)。第三方素材的出处见 [NOTICE.md](NOTICE.md)，贡献者见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
+### Project files
+
+| Path | Description |
+|---|---|
+| `src/bootstrap.js` | Main plugin: enable/hand-back, menus, pane controller, palette application, stylesheet injection, wallpaper, file persistence and local MCP endpoint. |
+| `src/custom-themes.js` | Pure palette and theme-library engine: color values/contrast, revision history, storage validation, application-history cleanup. |
+| `src/mcp.js` | Pure MCP JSON-RPC layer: protocol versions, ten tools and input schemas, result/error wrapping. |
+| `src/themes.js` | Color values for the 37 built-in families (36 projected + 1 handwritten), generated by `gen_themes.py`. Do not edit by hand. |
+| `src/prefs.xhtml` | The **Settings → Yaobian** pane: palettes, wallpaper, AI Palettes (MCP) and custom-theme list (an XHTML fragment, not a full document). |
+| `src/prefs.js` | Defaults for `extensions.yaobian.*`, including MCP off by default and an empty default token. |
+| `src/manifest.json` | Plugin manifest, including `update_url`. |
+| `src/gen_themes.py` | Projects 36 palettes from the VS Code edition and hand-writes the Zotero-exclusive High Contrast family to generate `themes.js`. |
+| `src/gen_icons.py` | Regenerates icons from source images (not run by `build.py`). |
+| `updates.json` | Update manifest fetched by Zotero, at the repository root; **not packaged into the xpi**. |
+| `build.py` | Build script. |
+| `tests/restore.test.mjs` | Lifecycle tests: when preferences are handed back or preserved on disable, quit, uninstall and upgrade/downgrade. |
+| `tests/high-contrast.test.mjs` | High Contrast contrast targets, palette variables, selected states and the regression guard that native icons are not overridden (the exact title-bar pill block is the only exemption). |
+| `tests/titlebar-toggle.test.mjs` | Compatibility pill for Zotero Style's title-bar toggle: scope, action labels and moon/sun, self-contained SVGs, all-family contrast, hover/pressed/focus/reduced-motion and main-window wiring. |
+| `tests/custom-themes.test.mjs` | Palette engine: defaults/blending, WCAG blockers and advisories, revision history, concurrent conflicts, rollback, deletion/history cleanup and storage parsing. |
+| `tests/mcp.test.mjs` | MCP protocol handshake, notifications, ping, tool list/schema, tool calls, unknown methods and error paths. |
+| `tests/bootstrap-mcp.test.mjs` | Runtime integration: token auth, Origin/Host/body-size checks, ten-tool calls, atomic-write failures, dynamic menus/pane, hot refresh and uninstall boundaries. |
+| `docs/pane.png` | Real settings-pane screenshot at the top of the README (Zotero 11.0, MCP on, Warm Rice light custom theme active). |
+| `docs/images/*.png` | Tutorial screenshots: real library and settings windows, Warm Rice light/dark, High Contrast, the title-bar pill in light/dark; `mcp-*.png` and `custom-themes.png` carry explanatory callout numbers. |
+
+`updates.json` is the file `update_url` in the manifest points to. It is maintained by hand outside `src/`, so `build.py` does not package it into the xpi, and editing it does not affect the `update_hash` it declares for the release. Each release must update its `update_link` and `update_hash` together.
+
+## License
+
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party attribution and [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributors.
